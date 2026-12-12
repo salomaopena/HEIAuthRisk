@@ -1,0 +1,9 @@
+feature,odds_ratio,ci_low,ci_high
+is_night_login,2.761,2.538,3.003
+is_weekend,1.092,1.029,1.158
+is_new_country,1.404,1.322,1.49
+country_changed,0.564,0.4,0.794
+continent_changed,0.609,0.428,0.867
+multiple_country_logins_24h,0.967,0.568,1.647
+new_ip,1.768,1.681,1.859
+is_business_hours,0.752,0.715,0.791

@@ -24,9 +24,13 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-PROCESSED_SCRIPT = REPO_ROOT / "public" / "src" / "processed.py"
-MANIFEST = REPO_ROOT / "public" / "data" / "dataset_manifest_v1.json"
+PACKAGE_ROOT = Path(__file__).resolve().parents[1]      # public/ or restricted/
+PROCESSED_SCRIPT = PACKAGE_ROOT / "src" / "processed.py"
+MANIFEST = next(
+    p for p in (PACKAGE_ROOT / "data" / "dataset_manifest_v1.json",
+                PACKAGE_ROOT / "data" / "processed" / "dataset_manifest_v1.json")
+    if p.exists()
+)
 
 TEST_KEY = "test-key-0123456789abcdef-0123456789abcdef"      # >= 32 chars, never used for real data
 OTHER_KEY = "other-key-fedcba9876543210-fedcba9876543210"

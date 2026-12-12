@@ -4,7 +4,7 @@
 ![Dataset license: CC BY-NC 4.0](https://img.shields.io/badge/dataset-CC%20BY--NC%204.0-lightgrey)
 ![Code license: MIT](https://img.shields.io/badge/code-MIT-blue)
 
-**HEIAuthRisk** is a pseudonymized dataset of successful authentications in cloud identity environments Cloud Identity, built from real records of two higher-education institutions.
+**HEIAuthRisk** is a pseudonymized dataset of successful authentications in cloud identity environments, built from real records of two higher-education institutions.
 
 Release **v1.0.1** contains **73,527 successful authentication events** from **12,190 pseudonymized actors**, observed between **19 December 2025 and 12 August 2026**. Each event combines temporal, historical, network, geographic and authentication attributes with `provider_suspicious`, the operational flag set by the identity provider.
 
@@ -83,6 +83,7 @@ HEIAuthRisk/
     │   ├── HEIAuthRisk_public_demo_sample.csv   # small sample for tutorials and tests
     │   ├── dataset_manifest_v1.json             # metadata, schema and checksums
     │   ├── article_one_results/                 # outputs of the Article 1 notebook
+    │   ├── article_two_results/                 # outputs of the Article 2 notebook
     │   ├── xgboost_shap_outputs/                # outputs of the XGBoost + SHAP notebook
     │   └── feature_enrichment_outputs/          # outputs of the feature-enrichment notebook
     │
@@ -97,7 +98,7 @@ HEIAuthRisk/
     │   ├── article_one_results_analysis.ipynb   # Article 1: descriptive characterization (public data)
     │   ├── article1_xgboost_shap.ipynb          # Article 1: XGBoost + SHAP (public data)
     │   ├── article1_feature_enrichment.ipynb    # Article 1: current login vs. login + history (public data)
-    │   ├── article_two_empirical_patterns.ipynb # Article 2: empirical patterns (under revision)
+    │   ├── article_two_empirical_patterns.ipynb # Article 2: empirical patterns (public subset)
     │   └── benchmark_notebook.ipynb             # ML benchmark (requires the restricted file)
     │
     ├── src/
@@ -105,7 +106,6 @@ HEIAuthRisk/
     │   ├── processed.py                  # cleaning, pseudonymization and feature pipeline
     │   ├── functions.py                  # shared helpers
     │   ├── validate_release.py           # public release validation
-    │   ├── validate_security_dataset.py  # public/restricted schema checks
     │   ├── create_demo_sample.py         # builds the demo sample
     │   └── benchmark_ml.py               # ML benchmark (requires the restricted file)
     │
@@ -246,7 +246,7 @@ The restricted file is not distributed publicly (see [Data availability](#data-a
 | [`article_one_results_analysis.ipynb`](public/notebooks/article_one_results_analysis.ipynb) | Public CSV | `public/data/article_one_results/` |
 | [`article1_xgboost_shap.ipynb`](public/notebooks/article1_xgboost_shap.ipynb) | Public CSV | `public/data/xgboost_shap_outputs/` |
 | [`article1_feature_enrichment.ipynb`](public/notebooks/article1_feature_enrichment.ipynb) | Public CSV | `public/data/feature_enrichment_outputs/` |
-| [`article_two_empirical_patterns.ipynb`](public/notebooks/article_two_empirical_patterns.ipynb) | Public CSV | Article 2 tables and figures (*under revision*) |
+| [`article_two_empirical_patterns.ipynb`](public/notebooks/article_two_empirical_patterns.ipynb) | Public CSV | `public/data/article_two_results/`. Reduced analysis: the full Article 2 analysis needs restricted fields (exact time, travel speed, networks) and is not replicable from the public file |
 | [`benchmark_notebook.ipynb`](public/notebooks/benchmark_notebook.ipynb) | Restricted CSV | Benchmark results |
 
 The notebooks look for the public CSV at `public/data/HEIAuthRisk_public_v1.csv`. For `article_one_results_analysis.ipynb` you can set another location with the `HEIAuthRisk_PUBLIC_CSV` environment variable.

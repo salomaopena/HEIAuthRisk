@@ -57,7 +57,7 @@ def load_public_csv(path: Path) -> pd.DataFrame:
     if not df["event_id"].is_unique:
         raise ValueError("event_id must be unique in the source dataset")
     if "history_available" in df.columns:
-        raise ValueError("history_available must not exist in the v2.0 public schema")
+        raise ValueError("history_available must not exist in the public schema")
     return df
 
 

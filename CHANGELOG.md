@@ -19,6 +19,7 @@ Re-pseudonymized release. Same 73,527 events, 12,190 actors, attributes and valu
 - `article1_xgboost_shap.ipynb` accepts `HEIAUTHRISK_EXCLUDE_FEATURES` for ablations; results without `month` are in `public/data/xgboost_shap_outputs_no_month/`.
 - Contextual signal synthesis gains a Temporal domain and flag rates with and without each signal.
 - New notebook `article1_feature_enrichment.ipynb`: same temporal test, current-login fields only versus current login plus account-history blocks.
+- `article_two_empirical_patterns.ipynb` adapted to the v1.0.1 public schema (`provider_suspicious`, `HEIAuthRisk_public_v1.csv`). `is_night_login` and `is_business_hours` are derived from `event_hour` (UTC) with fixed windows, and signals that need restricted fields (`impossible_travel`, travel speed, users per network) were removed. The public notebook is a reduced version; the full analysis needs restricted fields. Outputs go to `public/data/article_two_results/`.
 - `public/tests/test_processed.py` rewritten for the 1.0.1 pipeline (schema, keys and salt, pseudonym formats, determinism, history features).
 - Documentation aligned: README rewritten, audit report recomputed, `hours_since_first_login` column name fixed in the schema and dictionary, `validate_release.py` updated to v1.
 
