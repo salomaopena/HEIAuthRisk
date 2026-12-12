@@ -50,7 +50,7 @@ Never share these values in messages, notebooks or commits. If a key is exposed,
 
 ## 3. Processing
 
-`public/src/processed.py` implements the 42/50 contract. The logical sequence is: cleaning → pseudonymization → canonical ordering → temporal features → activity/history → network → geography → authentication → provider signal → public/restricted schemas → validations.
+`public/src/processed.py` implements the 44/52 contract. The logical sequence is: cleaning → pseudonymization → canonical ordering → temporal features → activity/history → network → geography → authentication → provider signal → public/restricted schemas → validations.
 
 Methodological replication at another institution will produce a structurally comparable dataset, not the same 73,527 events.
 

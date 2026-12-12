@@ -1,8 +1,8 @@
-# Technical Schema — HEIAuthRisk (42/50)
+# Technical Schema — HEIAuthRisk (44/52)
 
 Scientific file format: UTF-8 CSV, `,` separator, header on the first line.
 
-## Public schema — 42 columns
+## Public schema — 44 columns
 
 | # | Column | Expected type | Nullable? |
 |---:|---|---|---|
@@ -39,30 +39,34 @@ Scientific file format: UTF-8 CSV, `,` separator, header on the first line.
 | 31 | `distinct_countries_7d` | int ≥0 | no |
 | 32 | `distinct_countries_30d` | int ≥0 | no |
 | 33 | `distinct_countries_to_date` | int ≥0 | no |
-| 34 | `login_type` | string | no |
-| 35 | `login_challenge_method` | string | yes |
-| 36 | `is_new_login_type` | int {0,1} | no |
-| 37 | `login_type_changed` | int {0,1} | no |
-| 38 | `is_new_challenge` | int {0,1} | yes |
-| 39 | `challenge_changed` | int {0,1} | yes |
-| 40 | `distinct_login_types_30d` | int ≥0 | no |
-| 41 | `distinct_challenges_30d` | int ≥0 | no |
-| 42 | `provider_suspicious` | int {0,1} | no |
+| 34 | `travel_distance_band` | int 0–5 | yes |
+| 35 | `min_travel_speed_band` | int 0–3 | yes |
+| 36 | `login_type` | string | no |
+| 37 | `login_challenge_method` | string | yes |
+| 38 | `is_new_login_type` | int {0,1} | no |
+| 39 | `login_type_changed` | int {0,1} | no |
+| 40 | `is_new_challenge` | int {0,1} | yes |
+| 41 | `challenge_changed` | int {0,1} | yes |
+| 42 | `distinct_login_types_30d` | int ≥0 | no |
+| 43 | `distinct_challenges_30d` | int ≥0 | no |
+| 44 | `provider_suspicious` | int {0,1} | no |
 
-## Restricted schema — 50 columns
+## Restricted schema — 52 columns
 
-The restricted schema contains the 42 public columns and adds:
+The restricted schema contains the 44 public columns and adds:
 
 | # | Column | Expected type | Nullable? |
 |---:|---|---|---|
-| 43 | `event_time` | exact UTC datetime | no |
-| 44 | `institution_pseudo_id` | string | no |
-| 45 | `network_pseudo_id` | string | no in the observed release |
-| 46 | `ip_city` | string | yes |
-| 47 | `latitude` | float [-90,90] | yes |
-| 48 | `longitude` | float [-180,180] | yes |
-| 49 | `travel_distance_km` | float ≥0 | yes |
-| 50 | `travel_speed_kmh` | float ≥0 | yes |
+| 45 | `event_time` | exact UTC datetime | no |
+| 46 | `institution_pseudo_id` | string | no |
+| 47 | `network_pseudo_id` | string | no in the observed release |
+| 48 | `ip_city` | string | yes |
+| 49 | `latitude` | float [-90,90] | yes |
+| 50 | `longitude` | float [-180,180] | yes |
+| 51 | `travel_distance_km` | float ≥0 | yes |
+| 52 | `travel_speed_kmh` | float ≥0 | yes |
+
+In the restricted schema, `hours_since_last_login`, `hours_since_first_login`, `logins_24h`, `logins_7d`, `logins_30d` and `login_rate_30d` carry the same names but are computed from the exact `event_time`; in the public schema they are computed from `event_time_hour_utc`. All other shared columns are identical.
 
 ## Main invariants
 

@@ -8,107 +8,107 @@
   "rolling_temporal_validation": false,
   "use_class_weight": true,
   "scale_pos_weight": 8.947999226754302,
-  "roc_auc_test": 0.9014994933767371,
-  "pr_auc_test": 0.4045039157992675,
+  "roc_auc_test": 0.949294505429168,
+  "pr_auc_test": 0.6300353165888202,
   "shap_scope": "test",
   "shap_backend": "xgboost_pred_contribs_sparse",
-  "shap_additivity_max_error": 1.33514404296875e-05,
+  "shap_additivity_max_error": 1.621246337890625e-05,
   "shap_approximate": false,
   "shap_max_rows": null,
   "shap_explained_events": 11033,
   "top_source_variables": [
     {
       "source_variable": "login_type",
-      "mean_abs_shap": 1.3383851611805344,
-      "relative_percent": 18.84258595680594
+      "mean_abs_shap": 1.3002683836362874,
+      "relative_percent": 16.92665326414922
+    },
+    {
+      "source_variable": "travel_distance_band",
+      "mean_abs_shap": 0.8919638076405814,
+      "relative_percent": 11.611419831558123
     },
     {
       "source_variable": "networks_seen_to_date",
-      "mean_abs_shap": 0.8111322916364325,
-      "relative_percent": 11.419605036579476
-    },
-    {
-      "source_variable": "is_new_ip",
-      "mean_abs_shap": 0.6429835929271793,
-      "relative_percent": 9.05230719074899
-    },
-    {
-      "source_variable": "distinct_networks_30d",
-      "mean_abs_shap": 0.45103713080701424,
-      "relative_percent": 6.3499702129437345
-    },
-    {
-      "source_variable": "login_challenge_method",
-      "mean_abs_shap": 0.4228508471819643,
-      "relative_percent": 5.953146871343434
+      "mean_abs_shap": 0.8858934065646729,
+      "relative_percent": 11.53239647339658
     },
     {
       "source_variable": "prior_event_count",
-      "mean_abs_shap": 0.4163572536187905,
-      "relative_percent": 5.861726181371992
+      "mean_abs_shap": 0.466903810059063,
+      "relative_percent": 6.078067420572318
     },
     {
       "source_variable": "ip_country",
-      "mean_abs_shap": 0.41242910813771866,
-      "relative_percent": 5.806423402303037
-    },
-    {
-      "source_variable": "distinct_login_types_30d",
-      "mean_abs_shap": 0.3822132234636888,
-      "relative_percent": 5.381026124490164
+      "mean_abs_shap": 0.4528497400879749,
+      "relative_percent": 5.895114137738947
     },
     {
       "source_variable": "event_hour",
-      "mean_abs_shap": 0.33475945420038344,
-      "relative_percent": 4.7129436081466825
+      "mean_abs_shap": 0.44480314313641434,
+      "relative_percent": 5.790365027271054
     },
     {
-      "source_variable": "month",
-      "mean_abs_shap": 0.24918636446684442,
-      "relative_percent": 3.508194522710447
+      "source_variable": "login_challenge_method",
+      "mean_abs_shap": 0.44344632576061754,
+      "relative_percent": 5.772702229688713
+    },
+    {
+      "source_variable": "distinct_login_types_30d",
+      "mean_abs_shap": 0.4088795216979133,
+      "relative_percent": 5.322717969375541
+    },
+    {
+      "source_variable": "distinct_networks_30d",
+      "mean_abs_shap": 0.27863597543932306,
+      "relative_percent": 3.6272315796757
+    },
+    {
+      "source_variable": "is_new_challenge",
+      "mean_abs_shap": 0.2529652767934688,
+      "relative_percent": 3.2930551738696323
     }
   ],
   "group_importance": [
     {
       "group": "Authentication",
-      "mean_abs_shap": 2.525838658952771,
-      "relative_percent": 35.56026577757401
-    },
-    {
-      "group": "Network",
-      "mean_abs_shap": 2.086540513316083,
-      "relative_percent": 29.375564011661204
-    },
-    {
-      "group": "Activity/history",
-      "mean_abs_shap": 1.1309468534714964,
-      "relative_percent": 15.922145520740266
-    },
-    {
-      "group": "Temporal",
-      "mean_abs_shap": 0.7014582473331441,
-      "relative_percent": 9.875548312883852
+      "mean_abs_shap": 2.6673517505635584,
+      "relative_percent": 34.723091619783645
     },
     {
       "group": "Geography",
-      "mean_abs_shap": 0.6581959879618006,
-      "relative_percent": 9.266476377140673
+      "mean_abs_shap": 1.5837901912721482,
+      "relative_percent": 20.617487703464043
+    },
+    {
+      "group": "Network",
+      "mean_abs_shap": 1.5389750220611076,
+      "relative_percent": 20.03409212163188
+    },
+    {
+      "group": "Activity/history",
+      "mean_abs_shap": 1.1216456345278063,
+      "relative_percent": 14.601375362064884
+    },
+    {
+      "group": "Temporal",
+      "mean_abs_shap": 0.7700181017818741,
+      "relative_percent": 10.023953193055553
     }
   ],
   "local_highest_score_event": {
     "selection_rule": "highest_score",
-    "position": 1083,
-    "event_id": "E4aaa510b387bf834b1b07e0e48c6ee0d",
-    "event_time_hour_utc": "2026-06-21T23:00:00+00:00",
+    "position": 2422,
+    "event_id": "Ed594ede81118fd4dae9d0f67bd289ebf",
+    "event_time_hour_utc": "2026-06-24T04:00:00+00:00",
     "observed_provider_suspicious": 1,
-    "class1_model_score": 0.9947482943534851
+    "class1_model_score": 0.9964520931243896
   },
   "local_lowest_score_event": {
     "selection_rule": "lowest_score",
-    "position": 10313,
-    "event_id": "E1e69b43453a1d868178474b631e66dcb",
-    "event_time_hour_utc": "2026-08-07T13:00:00+00:00",
+    "position": 9041,
+    "event_id": "E0a7fa07b88e6ab38aefd9bc8cc82c9b3",
+    "event_time_hour_utc": "2026-07-25T14:00:00+00:00",
     "observed_provider_suspicious": 0,
-    "class1_model_score": 2.1160967662581243e-06
+    "class1_model_score": 1.0194623882853193e-06
   }
 }

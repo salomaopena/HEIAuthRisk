@@ -3,6 +3,16 @@
 All notable changes to HEIAuthRisk are documented in this file.
 The project follows [Semantic Versioning](https://semver.org/).
 
+## 1.0.2 — 2026-12
+
+Same 73,527 events, 12,190 actors, keys and pseudonyms as 1.0.1. Schema is now 44 public / 52 restricted attributes.
+
+- Privacy fix: public `hours_since_last_login`, `hours_since_first_login`, `logins_24h`, `logins_7d`, `logins_30d` and `login_rate_30d` are computed from `event_time_hour_utc`. In earlier releases they came from exact timestamps, which let the true time behind the hourly value be narrowed down (median about 200 s for actors with ten or more events). The restricted schema keeps the exact values.
+- New public attributes `travel_distance_band` and `min_travel_speed_band` (coarse bands; the speed bound uses published hours only).
+- Public XGBoost test results over five seeds: ROC-AUC 0.948, PR-AUC 0.626. Reference results on the restricted schema: 0.952 / 0.645.
+- New `public/src/actor_behavior_analysis.py` (within-actor analysis) and `public/src/multi_seed_evaluation.py`.
+- Tests extended: no sub-hour information in public temporal features and travel bands.
+
 ## 1.0.1 — 2026-12
 
 Re-pseudonymized release. Same 73,527 events, 12,190 actors, attributes and values as 1.0.0; all counts and descriptive tables are unchanged. Model results changed slightly (see below).

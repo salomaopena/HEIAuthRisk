@@ -1,8 +1,8 @@
 {
   "dataset_name": "HEIAuthRisk",
-  "dataset_version": "1.0.1",
+  "dataset_version": "1.0.2",
   "schema_version": "1.0",
-  "generated_at_utc": "2026-12-12T01:40:36.730244+00:00",
+  "generated_at_utc": "2026-12-12T21:14:49.654357+00:00",
   "canonical_actor_ordering": "actor_pseudo_id_asc_then_event_time_utc_asc_then_event_id_asc",
   "release_ordering": "event_time_utc_asc_then_event_id_asc",
   "history_tie_breaker": "event_id_asc_for_equal_actor_and_event_time",
@@ -17,7 +17,7 @@
       "event",
       "institution"
     ],
-    "note": "v1.0.1 uses newly generated keys; pseudonyms are not linkable to v1.0"
+    "note": "v1.0.2 keeps the v1.0.1 keys and pseudonyms; neither is linkable to v1.0"
   },
   "timezone": "UTC",
   "time_min": "2025-12-19T19:56:08.276000+00:00",
@@ -70,6 +70,8 @@
     "distinct_countries_7d",
     "distinct_countries_30d",
     "distinct_countries_to_date",
+    "travel_distance_band",
+    "min_travel_speed_band",
     "login_type",
     "login_challenge_method",
     "is_new_login_type",
@@ -114,6 +116,8 @@
     "distinct_countries_7d",
     "distinct_countries_30d",
     "distinct_countries_to_date",
+    "travel_distance_band",
+    "min_travel_speed_band",
     "login_type",
     "login_challenge_method",
     "is_new_login_type",
@@ -132,8 +136,8 @@
     "travel_distance_km",
     "travel_speed_kmh"
   ],
-  "public_column_count": 42,
-  "restricted_column_count": 50,
+  "public_column_count": 44,
+  "restricted_column_count": 52,
   "actor_network_id_scope": "actor-scoped; stable only within the same actor; not comparable across actors",
   "public_hourly_diversity_windows": [
     "distinct_networks_24h",
@@ -145,15 +149,28 @@
     "distinct_login_types_30d",
     "distinct_challenges_30d"
   ],
-  "exact_time_features": [
+  "restricted_exact_time_features": [
     "hours_since_last_login",
     "hours_since_first_login",
     "logins_24h",
     "logins_7d",
     "logins_30d",
-    "travel_distance_km",
+    "login_rate_30d",
     "travel_speed_kmh"
   ],
+  "travel_distance_band_upper_edges_km": [
+    0,
+    100,
+    500,
+    2000,
+    8000
+  ],
+  "min_travel_speed_band_upper_edges_kmh": [
+    0,
+    100,
+    900
+  ],
+  "public_temporal_resolution": "all public temporal features are derived from event_time_hour_utc",
   "country_policy": "normalized ip_country preserved; continent deterministically derived; no release-time rare-country grouping",
   "continent_mapping": "COUNTRY_TO_CONTINENT_v1 embedded versioned mapping",
   "internal_fields_not_released": [
@@ -176,14 +193,14 @@
   ],
   "files": {
     "HEIAuthRisk_public_v1.csv": {
-      "sha256": "efe0ae97050bf6d55cea5354b55b21f16ad1ad24e4a08b3aa8e8bb9ecc468bd2",
+      "sha256": "5d585e817af53bdcfd7e3d9556efa7e1bb491d7a490afd023fc70d340915a1af",
       "rows": 73527,
-      "columns": 42
+      "columns": 44
     },
     "HEIAuthRisk_restricted_v1.csv": {
-      "sha256": "ac097f713cb36733bbb6dd4464c0492ce90c42f8fc18a25c89f319d83c35ab9f",
+      "sha256": "47e731160e5bedd3dbbb1347c983532f575cb18c500ca9bc165203757a6792a6",
       "rows": 73527,
-      "columns": 50
+      "columns": 52
     }
   }
 }

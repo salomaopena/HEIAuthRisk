@@ -1,17 +1,23 @@
 """
-HEIAuthRisk v1 processing pipeline — consolidated 42/50 schema.
+HEIAuthRisk v1 processing pipeline — consolidated 44/52 schema.
 
 Scientific release contract
 ---------------------------
-- public schema: 42 attributes;
-- restricted schema: all 42 public attributes + 8 controlled-access fields;
+- public schema: 44 attributes;
+- restricted schema: the 44 public attribute names + 8 controlled-access fields;
 - internal lineage/audit fields are not released as scientific attributes;
 - public time is generalized to hourly UTC;
 - actor_network_id is public and scoped to a single actor, so network behavior
   can be recomputed without exposing a cross-actor network identifier;
 - network/country/authentication diversity windows intended for public
   recomputation use event_time_hour_utc and the published per-actor order;
-- exact login-count windows use restricted event_time;
+- every public temporal feature (intervals, login counts, windows) is computed
+  from event_time_hour_utc, so no public value carries sub-hour information
+  (v1.0.2);
+- in the restricted schema the six activity features in EXACT_TIME_COLUMNS are
+  computed from the exact event_time; all other shared values are identical;
+- the public schema carries coarse bands of the distance from the previous
+  login and of a lower bound of the implied speed, never km or coordinates;
 - no behavioral feature uses future events;
 - provider_suspicious is a provider-generated binary signal, not attack ground
   truth and not a behavioral input feature.
@@ -43,13 +49,23 @@ PUBLIC_FILE = PROCESSED_DIR / "HEIAuthRisk_public_v1.csv"
 RESTRICTED_FILE = PROCESSED_DIR / "HEIAuthRisk_restricted_v1.csv"
 MANIFEST_FILE = PROCESSED_DIR / "dataset_manifest_v1.json"
 
-DATASET_VERSION = "1.0.1"
+DATASET_VERSION = "1.0.2"
 SCHEMA_VERSION = "1.0"
 CANONICAL_ORDERING = "actor_pseudo_id_asc_then_event_time_utc_asc_then_event_id_asc"
 RELEASE_ORDERING = "event_time_utc_asc_then_event_id_asc"
 
-EXPECTED_PUBLIC_COLUMNS = 42
-EXPECTED_RESTRICTED_COLUMNS = 50
+EXPECTED_PUBLIC_COLUMNS = 44
+EXPECTED_RESTRICTED_COLUMNS = 52
+
+# Fixed, round band edges. Band 0 means no displacement; NA means the distance
+# is unknown (first event of an actor or missing coordinates).
+DISTANCE_BAND_EDGES_KM = [0, 100, 500, 2000, 8000]   # codes 0..5
+SPEED_BAND_EDGES_KMH = [0, 100, 900]                 # codes 0..3
+
+EXACT_TIME_COLUMNS = [
+    "hours_since_last_login", "hours_since_first_login",
+    "logins_24h", "logins_7d", "logins_30d", "login_rate_30d",
+]
 
 load_dotenv(BASE_DIR / ".env")
 
@@ -298,6 +314,85 @@ def derive_continent_from_country(series: pd.Series) -> pd.Series:
             f"{values}. Extend COUNTRY_TO_CONTINENT_v1 explicitly before release."
         )
     return result
+
+
+# Some raw exports lost the position of the decimal point in coordinates
+# (e.g. Luanda written as -88.371, 132.333 instead of -8.8371, 13.2333). The
+# digits are intact, so the value is recovered by moving the point until it
+# falls inside the bounding box of the event's ip_country.
+# (lat_min, lat_max, lon_min, lon_max)
+COUNTRY_BOUNDING_BOX = {
+    "Albania": (39.6, 42.7, 19.2, 21.1), "Angola": (-18.1, -4.3, 11.6, 24.1),
+    "Australia": (-43.7, -10.6, 112.9, 153.7), "Brazil": (-33.8, 5.3, -74.0, -34.7),
+    "Canada": (41.6, 83.2, -141.1, -52.6), "Czechia": (48.5, 51.1, 12.0, 18.9),
+    "Egypt": (21.9, 31.7, 24.6, 36.9), "France": (41.3, 51.2, -5.2, 9.6),
+    "Germany": (47.2, 55.1, 5.8, 15.1), "Japan": (24.0, 45.6, 122.9, 146.0),
+    "Namibia": (-29.0, -16.9, 11.7, 25.3), "Netherlands": (50.7, 53.6, 3.3, 7.3),
+    "Poland": (49.0, 54.9, 14.1, 24.2), "Portugal": (32.6, 42.2, -31.3, -6.1),
+    "Romania": (43.6, 48.3, 20.2, 29.8), "Serbia": (42.2, 46.2, 18.8, 23.0),
+    "South Africa": (-34.9, -22.1, 16.4, 33.0), "Spain": (27.6, 43.8, -18.2, 4.4),
+    "Switzerland": (45.8, 47.9, 5.9, 10.5), "Tunisia": (30.2, 37.6, 7.5, 11.6),
+    "United Arab Emirates": (22.6, 26.1, 51.5, 56.4),
+    "United Kingdom": (49.8, 60.9, -8.7, 1.8),
+    "United States": (18.9, 71.4, -179.2, -66.9),
+}
+
+
+def coordinate_candidates(raw: str, low: float, high: float) -> list[float]:
+    """The raw value if it is inside [low, high], else every shift of its point that is."""
+    try:
+        value = float(raw.replace(",", "."))
+    except ValueError:
+        value = math.nan
+    if low <= value <= high:
+        return [value]
+    sign = -1 if raw.startswith("-") else 1
+    digits = "".join(c for c in raw if c.isdigit())
+    if not digits:
+        return []
+    shifts = {sign * int(digits) / 10 ** k for k in range(max(1, len(digits) - 3), len(digits))}
+    return sorted(c for c in shifts if low <= c <= high)
+
+
+def repair_coordinates(df: pd.DataFrame) -> tuple[pd.DataFrame, int]:
+    """Set latitude/longitude from the raw strings, consistent with ip_country.
+
+    Ambiguous values take the candidate closest to the median of the
+    unambiguous values of the same (country, city), then of the country.
+    Returns the frame and the number of events whose coordinates changed.
+    """
+    before = df[["latitude", "longitude"]].copy()
+    countries = df["ip_country"].astype("object").to_numpy()
+    cities = (df["ip_city"] if "ip_city" in df.columns
+              else pd.Series("", index=df.index)).astype("string").fillna("")
+
+    for column, raw_column, first in (("latitude", "_raw_latitude", 0),
+                                      ("longitude", "_raw_longitude", 2)):
+        values = df[column].astype(float).to_numpy().copy()
+        ambiguous = {}
+        for i, (raw, country) in enumerate(zip(df[raw_column], countries)):
+            box = None if pd.isna(country) else COUNTRY_BOUNDING_BOX.get(country)
+            if box is None or pd.isna(raw):
+                continue
+            found = coordinate_candidates(str(raw).strip(), box[first], box[first + 1])
+            values[i] = found[0] if len(found) == 1 else np.nan
+            if len(found) > 1:
+                ambiguous[i] = found
+
+        known = pd.DataFrame({"country": df["ip_country"], "city": cities, "v": values}).dropna()
+        by_city = known.groupby(["country", "city"])["v"].median().to_dict()
+        by_country = known.groupby("country")["v"].median().to_dict()
+        for i, found in ambiguous.items():
+            reference = by_city.get((countries[i], cities.iat[i]), by_country.get(countries[i]))
+            if reference is not None:
+                values[i] = min(found, key=lambda c: abs(c - reference))
+        df[column] = values
+
+    incomplete = df["latitude"].isna() ^ df["longitude"].isna()
+    df.loc[incomplete, ["latitude", "longitude"]] = np.nan
+    changed = ~((df[["latitude", "longitude"]] == before)
+                | (df[["latitude", "longitude"]].isna() & before.isna())).all(axis=1)
+    return df, int(changed.sum())
 
 
 def normalize_text_field(series: pd.Series) -> pd.Series:
@@ -590,6 +685,12 @@ if invalid_core.any():
     )
     df = df.loc[~invalid_core].copy().reset_index(drop=True)
 
+# Raw coordinate strings are kept for the repair step below. event_id and the
+# deduplication use the unrepaired values, so identifiers do not change.
+for col in ("latitude", "longitude"):
+    if col in df.columns:
+        df["_raw_" + col] = df[col].astype("string")
+
 df = sanitize_coordinates(df)
 df = normalize_countries(df)
 
@@ -609,7 +710,7 @@ content_columns = [
     c for c in df.columns
     if c not in {
         "record_id", "_source_file", "_institution_name_internal",
-        "_hmac_key_bytes", "_stable_row_order",
+        "_hmac_key_bytes", "_stable_row_order", "_raw_latitude", "_raw_longitude",
     }
 ]
 
@@ -654,6 +755,11 @@ if df["event_id"].duplicated().any():
         f"{int(dup_mask.sum())} row(s). Inspect before publication."
     )
 
+repaired_coordinate_events = 0
+if {"latitude", "longitude"}.issubset(df.columns):
+    df, repaired_coordinate_events = repair_coordinates(df)
+    print(f"Coordinates repaired or cleared: {repaired_coordinate_events} event(s)")
+
 # Release-normalized categorical fields.
 df["login_type"] = normalize_text_field(df["login_type"])
 df["login_challenge_method"] = df["login_challenge_method"].map(dedupe_pipe_field)
@@ -679,40 +785,58 @@ df["month"] = df["event_time_hour_utc"].dt.month.astype("Int64")
 df["is_weekend"] = df["day_of_week"].isin([5, 6]).astype("Int64")
 
 # Block B — activity and history
-df["hours_since_last_login"] = (
-    df.groupby("actor_pseudo_id", sort=False)["event_time"]
-      .diff().dt.total_seconds().div(3600).round(4)
-)
+# Public intervals and counts use the published hour only, because exact times
+# would let a reader narrow down the true timestamp behind the hourly value.
+# The restricted schema gets the same features from the exact time.
+def band(values: pd.Series, edges) -> pd.Series:
+    """0 for zero, then one code per interval (edge[i-1], edge[i]]."""
+    codes = np.searchsorted(np.asarray(edges, dtype=float), values.to_numpy(dtype=float), side="left")
+    out = pd.Series(codes, index=values.index).astype("Int64")
+    out[values.isna()] = pd.NA
+    return out
 
-first_time = df.groupby("actor_pseudo_id", sort=False)["event_time"].transform("min")
-df["hours_since_first_login"] = (
-    (df["event_time"] - first_time).dt.total_seconds() / 3600.0
-).round(4)
 
-for col in ("logins_24h", "logins_7d", "logins_30d"):
-    df[col] = pd.Series(pd.NA, index=df.index, dtype="Int64")
+def activity_features(df: pd.DataFrame, time_col: str) -> pd.DataFrame:
+    out = pd.DataFrame(index=df.index)
+    actors = df.groupby("actor_pseudo_id", sort=False)[time_col]
+    out["hours_since_last_login"] = actors.diff().dt.total_seconds().div(3600).round(4)
+    first_time = actors.transform("min")
+    out["hours_since_first_login"] = (
+        (df[time_col] - first_time).dt.total_seconds() / 3600.0
+    ).round(4)
 
-window_map = {
-    "logins_24h": np.timedelta64(24, "h"),
-    "logins_7d": np.timedelta64(7, "D"),
-    "logins_30d": np.timedelta64(30, "D"),
-}
+    window_map = {
+        "logins_24h": np.timedelta64(24, "h"),
+        "logins_7d": np.timedelta64(7, "D"),
+        "logins_30d": np.timedelta64(30, "D"),
+    }
+    for col in window_map:
+        out[col] = pd.Series(pd.NA, index=df.index, dtype="Int64")
+    for _, group in df.groupby("actor_pseudo_id", sort=False):
+        # canonical actor order is kept; times are non-decreasing within an actor
+        times = group[time_col].dt.tz_convert(None).to_numpy(dtype="datetime64[ns]")
+        for col, delta in window_map.items():
+            left = np.searchsorted(times, times - delta, side="left")
+            counts = np.arange(len(times)) + 1 - left
+            out.loc[group.index, col] = pd.array(counts, dtype="Int64")
 
-for _, group in df.groupby("actor_pseudo_id", sort=False):
-    times = group["event_time"].dt.tz_convert(None).to_numpy(dtype="datetime64[ns]")
-    for col, delta in window_map.items():
-        left = np.searchsorted(times, times - delta, side="left")
-        counts = np.arange(len(times)) + 1 - left
-        df.loc[group.index, col] = pd.array(counts, dtype="Int64")
+    observed_calendar_days_30d = (
+        (df[time_col].dt.floor("D") - first_time.dt.floor("D"))
+        .dt.days.add(1).clip(upper=30).astype("Int64")
+    )
+    out["login_rate_30d"] = (
+        out["logins_30d"].astype(float) / observed_calendar_days_30d.astype(float)
+    ).round(6)
+    return out
+
+
+hourly_activity = activity_features(df, "event_time_hour_utc")
+exact_activity = activity_features(df, "event_time")
+for col in EXACT_TIME_COLUMNS:
+    df[col] = hourly_activity[col]
+    df["_exact_" + col] = exact_activity[col]
 
 current_date = df["event_time_hour_utc"].dt.floor("D")
-first_date = first_time.dt.floor("D")
-observed_calendar_days_30d = (
-    (current_date - first_date).dt.days.add(1).clip(upper=30).astype("Int64")
-)
-df["login_rate_30d"] = (
-    df["logins_30d"].astype(float) / observed_calendar_days_30d.astype(float)
-).round(6)
 
 df["_event_date_utc"] = current_date
 df["active_days_30d"] = rolling_distinct_public_scalar_window(
@@ -805,7 +929,8 @@ if {"latitude", "longitude"}.issubset(df.columns):
         distances = 2 * 6371.0088 * np.arcsin(np.minimum(1.0, np.sqrt(a)))
         df.loc[valid, "travel_distance_km"] = distances
 
-        hours = df.loc[valid, "hours_since_last_login"].astype(float)
+        # restricted feature: needs the exact interval, not the public one
+        hours = df.loc[valid, "_exact_hours_since_last_login"].astype(float)
         speed_valid = hours.gt(0)
         speed_index = hours.index[speed_valid]
         df.loc[speed_index, "travel_speed_kmh"] = (
@@ -815,6 +940,15 @@ if {"latitude", "longitude"}.issubset(df.columns):
     # Output precision only; does not alter the feature definition.
     df["travel_distance_km"] = df["travel_distance_km"].round(2)
     df["travel_speed_kmh"] = df["travel_speed_kmh"].round(2)
+
+# Public mobility bands. The speed bound uses published hours only: two events
+# whose hours differ by d are less than d + 1 hours apart, so
+# distance / (d + 1) never exceeds the true speed and adds no timing detail.
+df["travel_distance_band"] = band(df["travel_distance_km"], DISTANCE_BAND_EDGES_KM)
+df["min_travel_speed_band"] = band(
+    df["travel_distance_km"] / (df["hours_since_last_login"] + 1.0),
+    SPEED_BAND_EDGES_KMH,
+)
 
 # ---------------------------------------------------------------------------
 # Canonical global release order
@@ -858,6 +992,8 @@ PUBLIC_COLUMNS = [
     "distinct_countries_7d",
     "distinct_countries_30d",
     "distinct_countries_to_date",
+    "travel_distance_band",
+    "min_travel_speed_band",
     "login_type",
     "login_challenge_method",
     "is_new_login_type",
@@ -882,6 +1018,8 @@ RESTRICTED_ADDITIONAL_COLUMNS = [
 
 public_dataset = df[PUBLIC_COLUMNS].copy()
 restricted_dataset = df[PUBLIC_COLUMNS + RESTRICTED_ADDITIONAL_COLUMNS].copy()
+for col in EXACT_TIME_COLUMNS:
+    restricted_dataset[col] = df["_exact_" + col]
 
 # ---------------------------------------------------------------------------
 # Release invariants
@@ -990,6 +1128,17 @@ assert (public_dataset["distinct_challenges_30d"] >= 0).all()
 assert not public_dataset["provider_suspicious"].isna().any()
 assert set(public_dataset["provider_suspicious"].unique()).issubset({0, 1})
 
+# Mobility band domains.
+assert set(public_dataset["travel_distance_band"].dropna().unique()).issubset(range(6))
+assert set(public_dataset["min_travel_speed_band"].dropna().unique()).issubset(range(4))
+assert public_dataset["travel_distance_band"].isna().equals(
+    restricted_dataset["travel_distance_km"].isna()
+)
+
+# Restricted activity features (exact time) keep the same window ordering.
+assert (restricted_dataset["logins_24h"] <= restricted_dataset["logins_7d"]).all()
+assert (restricted_dataset["logins_7d"] <= restricted_dataset["logins_30d"]).all()
+
 # Public-recomputation checks for hourly diversity windows.
 recomputed_network_24 = rolling_distinct_public_scalar_window(
     public_dataset, "actor_network_id", pd.Timedelta(hours=24)
@@ -1071,7 +1220,7 @@ manifest = {
         "key_scope": "one secret key per institution, not distributed",
         "min_key_length": MIN_KEY_LENGTH,
         "namespaces": ["actor", "network", "actor_network", "event", "institution"],
-        "note": "v1.0.1 uses newly generated keys; pseudonyms are not linkable to v1.0",
+        "note": "v1.0.2 keeps the v1.0.1 keys and pseudonyms; neither is linkable to v1.0",
     },
     "timezone": "UTC",
     "time_min": restricted_dataset["event_time"].min().isoformat(),
@@ -1108,15 +1257,10 @@ manifest = {
         "distinct_login_types_30d",
         "distinct_challenges_30d",
     ],
-    "exact_time_features": [
-        "hours_since_last_login",
-        "hours_since_first_login",
-        "logins_24h",
-        "logins_7d",
-        "logins_30d",
-        "travel_distance_km",
-        "travel_speed_kmh",
-    ],
+    "restricted_exact_time_features": EXACT_TIME_COLUMNS + ["travel_speed_kmh"],
+    "travel_distance_band_upper_edges_km": DISTANCE_BAND_EDGES_KM,
+    "min_travel_speed_band_upper_edges_kmh": SPEED_BAND_EDGES_KMH,
+    "public_temporal_resolution": "all public temporal features are derived from event_time_hour_utc",
     "country_policy": (
         "normalized ip_country preserved; continent deterministically derived; "
         "no release-time rare-country grouping"

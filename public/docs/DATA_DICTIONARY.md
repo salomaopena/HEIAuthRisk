@@ -1,14 +1,14 @@
 # Data Dictionary — HEIAuthRisk
 
-## Consolidated Scientific Schema (42 Public / 50 Restricted)
+## Consolidated Scientific Schema (44 Public / 52 Restricted)
 
-- **Public Schema:** 42 observed and deterministically derived attributes.
-- **Restricted Schema:** 50 attributes (**Superset**: 42 public + 8 controlled-access attributes with high temporal and geographic precision).
+- **Public Schema:** 44 observed and deterministically derived attributes.
+- **Restricted Schema:** 52 attributes (the 44 public names + 8 controlled-access attributes with high temporal and geographic precision).
 - **Core Semantic Principle:** Behavioral attributes describe the actor's temporal sequence and history. The `provider_suspicious` attribute is preserved in strict isolation as an operational provider signal (it does not constitute an attack or compromise label).
 
 ---
 
-## 1. Public Schema — 42 Attributes
+## 1. Public Schema — 44 Attributes
 
 ### Global Derivation Conventions
 
@@ -43,11 +43,11 @@ Calculated strictly in the actor's temporal order.
 | # | Attribute | Type | Temporal Basis | Operational Definition | Actor's 1st Event |
 |---:|---|---|---|---|---|
 | 8 | `prior_event_count` | Integer ≥ 0 | Cumulative history | Number of previous events observed for the same actor. | `0` |
-| 9 | `hours_since_last_login` | Decimal ≥ 0 | Exact timestamp | Interval in hours since the immediately preceding login: `(t_i - t_{i-1}) / 3600`. | `NA` |
-| 10 | `hours_since_first_login` | Decimal ≥ 0 | Exact timestamp | Time in hours since the actor's first observed event in the collection: `(t_i - t_first) / 3600`. | `0.0` |
-| 11 | `logins_24h` | Integer ≥ 1 | Window `[t-24h, t]` | Total actor logins in the last 24 hours (includes the current event). | `1` |
-| 12 | `logins_7d` | Integer ≥ 1 | Window `[t-7d, t]` | Total actor logins in the last 7 days. | `1` |
-| 13 | `logins_30d` | Integer ≥ 1 | Window `[t-30d, t]` | Total actor logins in the last 30 days. | `1` |
+| 9 | `hours_since_last_login` | Whole hours ≥ 0 | Hourly timestamp | Hours between the published hour of this login and of the previous one: `(h_i - h_{i-1}) / 3600`. | `NA` |
+| 10 | `hours_since_first_login` | Whole hours ≥ 0 | Hourly timestamp | Hours since the actor's first observed event, between published hours: `(h_i - h_first) / 3600`. | `0.0` |
+| 11 | `logins_24h` | Integer ≥ 1 | Window `[h-24h, h]`, hourly, canonical order | Total actor logins in the last 24 hours (includes the current event). | `1` |
+| 12 | `logins_7d` | Integer ≥ 1 | Window `[h-7d, h]`, hourly, canonical order | Total actor logins in the last 7 days. | `1` |
+| 13 | `logins_30d` | Integer ≥ 1 | Window `[h-30d, h]`, hourly, canonical order | Total actor logins in the last 30 days. | `1` |
 | 14 | `login_rate_30d` | Decimal > 0 | Exposure window | Average daily login rate: `logins_30d / observed_calendar_days_30d`, where `observed_calendar_days_30d = min(30, (current_UTC_date - first_event_UTC_date).days + 1)`. | `1.0` |
 | 15 | `active_days_30d` | Integer `1–30` | 30 UTC Days | Number of distinct UTC dates with at least one login in the last 30 days. | `1` |
 
@@ -83,7 +83,7 @@ Calculated strictly in the actor's temporal order.
 
 ---
 
-### 1.4 Block D — Geography (10 Attributes)
+### 1.4 Block D — Geography (12 Attributes)
 
 | # | Attribute | Type | Temporal Basis | Operational Definition | *Missing* / 1st Event |
 |---:|---|---|---|---|---|
@@ -97,6 +97,8 @@ Calculated strictly in the actor's temporal order.
 | 31 | `distinct_countries_7d` | Integer ≥ 0 | Window `[t_h-7d, t_h]` | Distinct known countries observed in the last 7 days; missing countries are excluded from the count. | `0` only if no known country exists in the window |
 | 32 | `distinct_countries_30d` | Integer ≥ 0 | Window `[t_h-30d, t_h]` | Distinct known countries observed in the last 30 days; missing countries are excluded from the count. | `0` only if no known country exists in the window |
 | 33 | `distinct_countries_to_date` | Integer ≥ 0 | Cumulative history | Cumulative total of distinct known countries observed up to the current event. An event with a missing country neither increments nor resets the cumulative count. | `0` while no known country has been observed; otherwise preserves the cumulative count |
+| 34 | `travel_distance_band` | Integer 0–5 | Derived (coordinates) | Band of the distance from the actor's previous login: `0` none, `1` up to 100 km, `2` 100–500, `3` 500–2,000, `4` 2,000–8,000, `5` over 8,000 km. | `NA` on the first event or without coordinates |
+| 35 | `min_travel_speed_band` | Integer 0–3 | Derived | Band of `distance / (hours_since_last_login + 1)`, a lower bound of the implied speed: `0` no displacement, `1` up to 100 km/h, `2` 100–900, `3` over 900 km/h. | `NA` when the distance band is `NA` |
 
 ### Block D Invariants
 
@@ -110,14 +112,14 @@ Calculated strictly in the actor's temporal order.
 
 | # | Attribute | Type | Temporal Basis | Operational Definition | *Missing* / 1st Event |
 |---:|---|---|---|---|---|
-| 34 | `login_type` | Categorical | Current event | Login type reported by the provider (e.g., `google_password`, `reauth`). | `NA` if unavailable |
-| 35 | `login_challenge_method` | Text | Current event | Authentication challenge method(s) or category/categories recorded by the provider, normalized and separated by `\|` (e.g., `password\|security_key`). | `none` is a valid category; `NA` if missing |
-| 36 | `is_new_login_type` | Binary `0/1/NA` | Prior history | `1` if the current `login_type` has never appeared in the actor's history. | `1` (if type is valid); `NA` if missing |
-| 37 | `login_type_changed` | Binary `0/1/NA` | Previous event | `1` if `login_type` differs from that of the immediately preceding event. | `0` (1st event); `NA` if missing |
-| 38 | `is_new_challenge` | Binary `0/1/NA` | Prior history | `1` if at least one category of the current challenge has never appeared in the actor's history. | `1` (1st valid set); `NA` if missing |
-| 39 | `challenge_changed` | Binary `0/1/NA` | Previous event | `1` if the challenge set differs from the previous event (regardless of order). | `0` (1st event); `NA` if missing |
-| 40 | `distinct_login_types_30d` | Integer ≥ 0 | Window `[t_h-30d, t_h]` | Distinct known login types observed in the 30-day window; missing values are excluded from the count. | `0` only if no known type exists in the window; ≥ 1 if the current type is known |
-| 41 | `distinct_challenges_30d` | Integer ≥ 0 | Window `[t_h-30d, t_h]` | Distinct individual challenge categories observed in the 30-day window; missing values are excluded from the count, and `none` is a valid category. | `0` only if no known category exists in the window; ≥ 1 if the current challenge is known |
+| 36 | `login_type` | Categorical | Current event | Login type reported by the provider (e.g., `google_password`, `reauth`). | `NA` if unavailable |
+| 37 | `login_challenge_method` | Text | Current event | Authentication challenge method(s) or category/categories recorded by the provider, normalized and separated by `\|` (e.g., `password\|security_key`). | `none` is a valid category; `NA` if missing |
+| 38 | `is_new_login_type` | Binary `0/1/NA` | Prior history | `1` if the current `login_type` has never appeared in the actor's history. | `1` (if type is valid); `NA` if missing |
+| 39 | `login_type_changed` | Binary `0/1/NA` | Previous event | `1` if `login_type` differs from that of the immediately preceding event. | `0` (1st event); `NA` if missing |
+| 40 | `is_new_challenge` | Binary `0/1/NA` | Prior history | `1` if at least one category of the current challenge has never appeared in the actor's history. | `1` (1st valid set); `NA` if missing |
+| 41 | `challenge_changed` | Binary `0/1/NA` | Previous event | `1` if the challenge set differs from the previous event (regardless of order). | `0` (1st event); `NA` if missing |
+| 42 | `distinct_login_types_30d` | Integer ≥ 0 | Window `[t_h-30d, t_h]` | Distinct known login types observed in the 30-day window; missing values are excluded from the count. | `0` only if no known type exists in the window; ≥ 1 if the current type is known |
+| 43 | `distinct_challenges_30d` | Integer ≥ 0 | Window `[t_h-30d, t_h]` | Distinct individual challenge categories observed in the 30-day window; missing values are excluded from the count, and `none` is a valid category. | `0` only if no known category exists in the window; ≥ 1 if the current challenge is known |
 
 ---
 
@@ -125,7 +127,7 @@ Calculated strictly in the actor's temporal order.
 
 | # | Attribute | Type | Source | Operational Definition | *Missing* Rule |
 |---:|---|---|---|---|---|
-| 42 | `provider_suspicious` | Binary `0/1` | Identity Provider | `1` = successful authentication event flagged as suspicious by the provider; `0` = not flagged. `1` does not represent a confirmed attack/compromise, and `0` does not represent confirmed legitimacy. | **Not allowed**. Halts pipeline execution if null. |
+| 44 | `provider_suspicious` | Binary `0/1` | Identity Provider | `1` = successful authentication event flagged as suspicious by the provider; `0` = not flagged. `1` does not represent a confirmed attack/compromise, and `0` does not represent confirmed legitimacy. | **Not allowed**. Halts pipeline execution if null. |
 
 ### Signal Semantic Rule
 
@@ -138,25 +140,27 @@ Calculated strictly in the actor's temporal order.
 
 ## 2. Additional Restricted Schema Attributes (+8 Attributes)
 
-The Restricted Schema contains the **42 public attributes** and adds exactly these **8 controlled-access fields**:
+The Restricted Schema contains the **44 public attribute names** and adds exactly these **8 controlled-access fields**:
 
 | # | Attribute | Type | Source | Scientific and Operational Purpose | *Missing* Rule |
 |---:|---|---|---|---|---|
-| 43 | `event_time` | Exact UTC Datetime | Normalized source | Original temporal precision, canonical ordering, and auditing. | Required |
-| 44 | `institution_pseudo_id` | Text | Pseudonymization | Source institution identifier (controlled inter-institutional comparison). | Required |
-| 45 | `network_pseudo_id` | Text | Pseudonymization | Stable network identifier within the institutional scope (recognizes the same network across actors). | `NA` if source IP is missing |
-| 46 | `ip_city` | Text | IP Geolocation | Fine-grained geographic analyses (estimated city). | `NA` if unavailable |
-| 47 | `latitude` | Decimal `[-90, 90]` | IP Geolocation | Coordinate for geodesic mobility calculation. | Must form a pair with `longitude` |
-| 48 | `longitude` | Decimal `[-180, 180]` | IP Geolocation | Coordinate for geodesic mobility calculation. | Must form a pair with `latitude` |
-| 49 | `travel_distance_km` | Decimal ≥ 0 / `NA` | Derived (`Haversine`) | Distance in km between the current event and the immediately preceding event from the same actor. | `NA` if it is the 1st event or coordinates are missing |
-| 50 | `travel_speed_kmh` | Decimal ≥ 0 / `NA` | Derived | Apparent speed: `travel_distance_km / hours_since_last_login`. | `NA` if `travel_distance_km` is missing or `hours_since_last_login <= 0`; a distance of `0` with a positive interval produces a speed of `0` |
+| 45 | `event_time` | Exact UTC Datetime | Normalized source | Original temporal precision, canonical ordering, and auditing. | Required |
+| 46 | `institution_pseudo_id` | Text | Pseudonymization | Source institution identifier (controlled inter-institutional comparison). | Required |
+| 47 | `network_pseudo_id` | Text | Pseudonymization | Stable network identifier within the institutional scope (recognizes the same network across actors). | `NA` if source IP is missing |
+| 48 | `ip_city` | Text | IP Geolocation | Fine-grained geographic analyses (estimated city). | `NA` if unavailable |
+| 49 | `latitude` | Decimal `[-90, 90]` | IP Geolocation | Coordinate for geodesic mobility calculation. | Must form a pair with `longitude` |
+| 50 | `longitude` | Decimal `[-180, 180]` | IP Geolocation | Coordinate for geodesic mobility calculation. | Must form a pair with `latitude` |
+| 51 | `travel_distance_km` | Decimal ≥ 0 / `NA` | Derived (`Haversine`) | Distance in km between the current event and the immediately preceding event from the same actor. | `NA` if it is the 1st event or coordinates are missing |
+| 52 | `travel_speed_kmh` | Decimal ≥ 0 / `NA` | Derived | Apparent speed: `travel_distance_km` divided by the exact interval in hours. | `NA` if `travel_distance_km` is missing or the exact interval is `<= 0`; a distance of `0` with a positive interval produces a speed of `0` |
 
 ---
+
+In the restricted schema, `hours_since_last_login`, `hours_since_first_login`, `logins_24h`, `logins_7d`, `logins_30d` and `login_rate_30d` carry the same names but are computed from the exact `event_time`; in the public schema they are computed from `event_time_hour_utc`. All other shared columns are identical.
 
 ## 3. Availability Summary
 
 | Access Layer | Number of Attributes | Main Purpose |
 | :--- | :---: | :--- |
-| **Public Schema** | **42 attributes** | Open research, analytical reproducibility, and open benchmarks. |
-| **Restricted Schema** | **50 attributes** (Superset) | Controlled research, exact temporal auditing, and detailed geographic studies. |
+| **Public Schema** | **44 attributes** | Open research, analytical reproducibility, and open benchmarks. |
+| **Restricted Schema** | **52 attributes** (Superset) | Controlled research, exact temporal auditing, and detailed geographic studies. |
 | **Internal Artifacts** | Outside the schema | Traceability, security, and encryption keys. |

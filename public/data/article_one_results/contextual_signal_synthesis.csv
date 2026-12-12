@@ -11,6 +11,6 @@ Authentication,Login type changed,16858,61337,27.484226486460052,10.357100486415
 Authentication,Previously unseen challenge,13693,61337,22.32420887881703,14.197034981377346,7.8100075560406355,At least one current challenge category had not been observed previously for the actor.
 Authentication,Challenge changed,21652,61337,35.30006358315536,12.206724552004433,7.614967871991936,The normalized set of challenge categories differs from the immediately previous observed event.
 Temporal,Weekend access,15163,73527,20.622356413290355,10.413506562025985,9.624083339044615,Login on Saturday or Sunday (UTC calendar day).
-Temporal,Return after 30 days or more without login,9758,61337,15.908831537245055,13.660586185693791,8.398766940033735,At least 30 days since the actor's previous observed login.
-Temporal,Repeated login within 1 hour,10483,61337,17.09082609191842,7.602785462176858,9.572501671451606,Less than 1 hour since the actor's previous observed login.
+Temporal,Return after 30 days or more without login,9773,61337,15.933286596996918,13.66008390463522,8.397331471569313,At least 30 days since the actor's previous observed login.
+Temporal,Repeated login within 1 hour,8935,61337,14.567063925526192,7.319529938444321,9.56261211404145,Less than 1 hour since the actor's previous observed login.
 Provider signal,Provider flagged event,7196,73527,9.786881009697119,100.0,0.0,Operational suspiciousness signal produced by the provider; not confirmed compromise and not ground truth.

@@ -1,10 +1,10 @@
 {
   "dataset_name": "HEIAuthRisk",
   "dataset_version": "1.0.1",
-  "public_sha256": "efe0ae97050bf6d55cea5354b55b21f16ad1ad24e4a08b3aa8e8bb9ecc468bd2",
+  "public_sha256": "5d585e817af53bdcfd7e3d9556efa7e1bb491d7a490afd023fc70d340915a1af",
   "events": 73527,
   "actors": 12190,
-  "public_attributes": 42,
+  "public_attributes": 44,
   "public_time_hour_min": "2025-12-19T19:00:00+00:00",
   "public_time_hour_max": "2026-08-12T16:00:00+00:00",
   "singleton_users": 347,

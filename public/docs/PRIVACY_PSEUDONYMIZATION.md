@@ -35,8 +35,21 @@ City and coordinates remain restricted. IP geolocation is an estimate of the net
 
 ## 6. Temporality
 
-The public timestamp is generalized to the UTC hour. The exact timestamp remains restricted. Therefore, some features based on seconds/milliseconds are usable in the public dataset but cannot be fully reconstructed from the other public columns.
+The public timestamp is generalized to the UTC hour, and since v1.0.2 every public temporal feature is computed from that hourly value, so it carries no finer timing information. The exact timestamp remains restricted. Releases 1.0.0 and 1.0.1 published intervals derived from exact timestamps and should be replaced by 1.0.2.
 
-## 7. Governance
+## 7. Travel Bands (v1.0.2)
+
+The public schema adds `travel_distance_band` and `min_travel_speed_band`. No coordinates, city, distance in km or speed value is published, and the speed band is derived from published hours, so it adds no sub-hour information. The bands do add information about movement. Share of events that are unique on the listed public attributes:
+
+| Attributes combined | Without bands | With bands |
+|---|---:|---:|
+| hour, country | 2.46% | 10.25% |
+| hour, country, login type, challenge | 19.21% | 32.08% |
+| hour, country, login type, challenge, prior event count | 73.15% | 76.93% |
+| all other public attributes (identifiers and provider signal excluded) | 91.93% | 91.93% |
+
+Someone who already knows when an account holder logged in could learn from the bands that the account had moved more than 100 km (5,804 events, 3,283 actors), in most cases without a change of country.
+
+## 8. Governance
 
 The dataset must be used strictly for academic research, in accordance with the distribution license. Restricted data may be considered for controlled access subject to a justified scientific purpose, privacy assessment, and applicable institutional requirements.

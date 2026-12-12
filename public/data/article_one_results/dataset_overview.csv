@@ -1,7 +1,7 @@
 metric,value
 Authentication events,73527
 Pseudonymized actors,12190
-Public attributes,42
+Public attributes,44
 Provider flagged events,7196
 Provider not-flagged events,66331
 Provider flagged proportion (%),9.786881009697119

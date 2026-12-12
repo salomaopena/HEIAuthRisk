@@ -1,13 +1,13 @@
 selection_rule,event_id,class1_model_score,observed_provider_suspicious,transformed_feature,feature_value,shap_value,abs_shap,direction
-lowest_score,E0a7fa07b88e6ab38aefd9bc8cc82c9b3,3.5145285437465645e-07,0,login_type_exchange,1.0,-3.2527747,3.2527747,toward provider_suspicious=0
-lowest_score,E0a7fa07b88e6ab38aefd9bc8cc82c9b3,3.5145285437465645e-07,0,prior_event_count,210.0,-2.176423,2.176423,toward provider_suspicious=0
-lowest_score,E0a7fa07b88e6ab38aefd9bc8cc82c9b3,3.5145285437465645e-07,0,networks_seen_to_date,174.0,-1.6566831,1.6566831,toward provider_suspicious=0
-lowest_score,E0a7fa07b88e6ab38aefd9bc8cc82c9b3,3.5145285437465645e-07,0,logins_30d,52.0,-0.7778453,0.7778453,toward provider_suspicious=0
-lowest_score,E0a7fa07b88e6ab38aefd9bc8cc82c9b3,3.5145285437465645e-07,0,login_challenge_method_none,1.0,-0.74191785,0.74191785,toward provider_suspicious=0
-lowest_score,E0a7fa07b88e6ab38aefd9bc8cc82c9b3,3.5145285437465645e-07,0,distinct_networks_30d,24.0,-0.7260855,0.7260855,toward provider_suspicious=0
-lowest_score,E0a7fa07b88e6ab38aefd9bc8cc82c9b3,3.5145285437465645e-07,0,event_hour,14.0,-0.6883107,0.6883107,toward provider_suspicious=0
-lowest_score,E0a7fa07b88e6ab38aefd9bc8cc82c9b3,3.5145285437465645e-07,0,hours_since_first_login,5203.2633,-0.63350207,0.63350207,toward provider_suspicious=0
-lowest_score,E0a7fa07b88e6ab38aefd9bc8cc82c9b3,3.5145285437465645e-07,0,active_days_30d,24.0,-0.61721665,0.61721665,toward provider_suspicious=0
-lowest_score,E0a7fa07b88e6ab38aefd9bc8cc82c9b3,3.5145285437465645e-07,0,is_new_ip,0.0,-0.55300283,0.55300283,toward provider_suspicious=0
-lowest_score,E0a7fa07b88e6ab38aefd9bc8cc82c9b3,3.5145285437465645e-07,0,logins_7d,22.0,-0.5500396,0.5500396,toward provider_suspicious=0
-lowest_score,E0a7fa07b88e6ab38aefd9bc8cc82c9b3,3.5145285437465645e-07,0,hours_since_last_login,0.0002,-0.47708955,0.47708955,toward provider_suspicious=0
+lowest_score,E1e69b43453a1d868178474b631e66dcb,1.2510489568740013e-06,0,login_type_exchange,1.0,-2.9294817,2.9294817,toward provider_suspicious=0
+lowest_score,E1e69b43453a1d868178474b631e66dcb,1.2510489568740013e-06,0,prior_event_count,247.0,-1.9272468,1.9272468,toward provider_suspicious=0
+lowest_score,E1e69b43453a1d868178474b631e66dcb,1.2510489568740013e-06,0,logins_30d,78.0,-1.6990894,1.6990894,toward provider_suspicious=0
+lowest_score,E1e69b43453a1d868178474b631e66dcb,1.2510489568740013e-06,0,networks_seen_to_date,184.0,-1.4497148,1.4497148,toward provider_suspicious=0
+lowest_score,E1e69b43453a1d868178474b631e66dcb,1.2510489568740013e-06,0,active_days_30d,24.0,-0.81428576,0.81428576,toward provider_suspicious=0
+lowest_score,E1e69b43453a1d868178474b631e66dcb,1.2510489568740013e-06,0,login_challenge_method_none,1.0,-0.7799232,0.7799232,toward provider_suspicious=0
+lowest_score,E1e69b43453a1d868178474b631e66dcb,1.2510489568740013e-06,0,event_hour,13.0,-0.5816878,0.5816878,toward provider_suspicious=0
+lowest_score,E1e69b43453a1d868178474b631e66dcb,1.2510489568740013e-06,0,hours_since_first_login,5515.0,-0.46319517,0.46319517,toward provider_suspicious=0
+lowest_score,E1e69b43453a1d868178474b631e66dcb,1.2510489568740013e-06,0,distinct_networks_30d,24.0,-0.43099087,0.43099087,toward provider_suspicious=0
+lowest_score,E1e69b43453a1d868178474b631e66dcb,1.2510489568740013e-06,0,login_type_reauth,0.0,-0.4167885,0.4167885,toward provider_suspicious=0
+lowest_score,E1e69b43453a1d868178474b631e66dcb,1.2510489568740013e-06,0,login_challenge_method_password,0.0,0.38512778,0.38512778,toward provider_suspicious=1
+lowest_score,E1e69b43453a1d868178474b631e66dcb,1.2510489568740013e-06,0,ip_country_Brazil,0.0,-0.37248445,0.37248445,toward provider_suspicious=0

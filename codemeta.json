@@ -7,7 +7,7 @@
   "codeRepository": "https://github.com/salomaopena/HEIAuthRisk",
   "issueTracker": "https://github.com/salomaopena/HEIAuthRisk/issues",
   "license": "https://opensource.org/licenses/MIT",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "programmingLanguage": {
     "@type": "ComputerLanguage",
     "name": "Python",

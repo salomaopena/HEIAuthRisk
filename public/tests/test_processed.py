@@ -1,5 +1,5 @@
 """
-Tests for public/src/processed.py (HEIAuthRisk v1.0.1, 42/50 schema).
+Tests for public/src/processed.py (HEIAuthRisk v1.0.2, 44/52 schema).
 
 processed.py is a top-to-bottom script, so every test runs it as a real
 subprocess against small synthetic raw CSV files in an isolated temporary
@@ -39,6 +39,10 @@ SHORT_KEY = "too-short"
 RESTRICTED_ONLY = [
     "event_time", "institution_pseudo_id", "network_pseudo_id", "ip_city",
     "latitude", "longitude", "travel_distance_km", "travel_speed_kmh",
+]
+EXACT_TIME = [
+    "hours_since_last_login", "hours_since_first_login",
+    "logins_24h", "logins_7d", "logins_30d", "login_rate_30d",
 ]
 INTERNAL_FIELDS = ["actor_email_hash", "ip_hash", "ip_region", "source_file_id"]
 ID_COLUMNS = ["event_id", "actor_pseudo_id", "actor_network_id", "network_pseudo_id", "institution_pseudo_id"]
@@ -129,8 +133,8 @@ def test_produces_public_restricted_and_manifest(project):
     public, restricted, manifest = outputs(project)
 
     assert len(public) == len(restricted) == manifest["rows"] == 5
-    assert public.shape[1] == 42 and restricted.shape[1] == 50
-    assert manifest["dataset_version"] == "1.0.1"
+    assert public.shape[1] == 44 and restricted.shape[1] == 52
+    assert manifest["dataset_version"] == "1.0.2"
 
 
 def test_public_columns_match_the_release_manifest(project):
@@ -141,8 +145,8 @@ def test_public_columns_match_the_release_manifest(project):
     release = json.loads(MANIFEST.read_text(encoding="utf-8"))
     assert list(public.columns) == release["public_columns"]
     assert list(restricted.columns) == release["restricted_columns"]
-    assert list(restricted.columns[:42]) == list(public.columns)
-    assert list(restricted.columns[42:]) == RESTRICTED_ONLY
+    assert list(restricted.columns[:44]) == list(public.columns)
+    assert list(restricted.columns[44:]) == RESTRICTED_ONLY
 
 
 def test_internal_and_restricted_fields_never_reach_public(project):
@@ -164,7 +168,8 @@ def test_public_and_restricted_rows_are_aligned(project):
 
     assert public["event_id"].is_unique
     assert public["event_id"].tolist() == restricted["event_id"].tolist()
-    pd.testing.assert_frame_equal(public, restricted[public.columns])
+    shared = [c for c in public.columns if c not in EXACT_TIME]
+    pd.testing.assert_frame_equal(public[shared], restricted[shared])
 
 
 def test_public_time_is_hourly_and_restricted_time_is_exact(project):
@@ -364,14 +369,33 @@ def test_history_features_follow_the_actor_sequence(project):
             make_row(3, "13:00:00.000", actor="historyactorhist")]
     write_raw(RAW(project), rows)
     run_ok(project)
-    _, r, _ = outputs(project)
-    r = by_time(r)
+    public, restricted, _ = outputs(project)
+    r = public.sort_values("prior_event_count")
 
     assert r["prior_event_count"].tolist() == [0, 1, 2]
     assert pd.isna(r["hours_since_last_login"].iloc[0])
-    assert r["hours_since_last_login"].iloc[1:].round(4).tolist() == [2.5, 0.5]
-    assert r["hours_since_first_login"].round(4).tolist() == [0.0, 2.5, 3.0]
+    # intervals are between published hours (10, 12, 13), not exact times
+    assert r["hours_since_last_login"].iloc[1:].tolist() == [2.0, 1.0]
+    assert r["hours_since_first_login"].tolist() == [0.0, 2.0, 3.0]
     assert r["logins_24h"].tolist() == [1, 2, 3]
+    # the restricted schema keeps the exact intervals
+    exact = restricted.sort_values("prior_event_count")
+    assert exact["hours_since_last_login"].iloc[1:].tolist() == [2.5, 0.5]
+    assert exact["hours_since_first_login"].tolist() == [0.0, 2.5, 3.0]
+
+
+def test_public_temporal_features_carry_no_sub_hour_information(project):
+    rows = [make_row(1, "10:59:30.000", actor="leakactorleakact"),
+            make_row(2, "11:00:10.000", actor="leakactorleakact"),
+            make_row(3, "11:59:50.000", actor="leakactorleakact")]
+    write_raw(RAW(project), rows)
+    run_ok(project)
+    public, _, _ = outputs(project)
+    public = public.sort_values("prior_event_count")
+
+    assert public["hours_since_last_login"].iloc[1:].tolist() == [1.0, 0.0]
+    assert public["hours_since_first_login"].tolist() == [0.0, 1.0, 1.0]
+    assert public["logins_24h"].tolist() == [1, 2, 3]
 
 
 def test_one_first_event_per_actor(project):
@@ -465,6 +489,33 @@ def test_invalid_coordinates_are_cleared_in_restricted(project):
     run_ok(project)
     _, r, _ = outputs(project)
     assert pd.isna(r["latitude"].iloc[0]) and pd.isna(r["longitude"].iloc[0])
+
+
+def test_travel_bands_follow_distance_and_hourly_interval(project):
+    actor = "travelactortrave"
+    rows = [make_row(1, "10:00:00.000", actor=actor),
+            make_row(2, "11:00:00.000", actor=actor),
+            make_row(3, "12:00:00.000", actor=actor, country="Portugal",
+                     city="Lisbon", lat=38.7219, lon=-9.1398)]
+    write_raw(RAW(project), rows)
+    run_ok(project)
+    public, restricted, _ = outputs(project)
+    public = public.sort_values("prior_event_count")
+
+    assert pd.isna(public["travel_distance_band"].iloc[0])
+    assert public["travel_distance_band"].iloc[1:].tolist() == [0, 4]   # 2000-8000 km
+    assert public["min_travel_speed_band"].iloc[1:].tolist() == [0, 3]  # over 900 km/h
+    assert "travel_distance_km" not in public.columns
+
+
+@pytest.mark.parametrize("lat, lon", [(-88.371, 132.333), (-882.396, 132.318)])
+def test_shifted_decimal_point_in_coordinates_is_repaired(project, lat, lon):
+    write_raw(RAW(project), [make_row(1, lat=lat, lon=lon)])
+    run_ok(project)
+    _, r, _ = outputs(project)
+
+    assert -9.0 < r["latitude"].iloc[0] < -8.8
+    assert 13.2 < r["longitude"].iloc[0] < 13.3
 
 
 if __name__ == "__main__":

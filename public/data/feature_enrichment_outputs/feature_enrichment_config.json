@@ -49,7 +49,9 @@
       "distinct_countries_24h",
       "distinct_countries_7d",
       "distinct_countries_30d",
-      "distinct_countries_to_date"
+      "distinct_countries_to_date",
+      "travel_distance_band",
+      "min_travel_speed_band"
     ],
     "Auth++": [
       "is_new_login_type",
@@ -124,6 +126,8 @@
       "distinct_countries_7d",
       "distinct_countries_30d",
       "distinct_countries_to_date",
+      "travel_distance_band",
+      "min_travel_speed_band",
       "login_type",
       "login_challenge_method"
     ],
@@ -167,6 +171,8 @@
       "distinct_countries_7d",
       "distinct_countries_30d",
       "distinct_countries_to_date",
+      "travel_distance_band",
+      "min_travel_speed_band",
       "is_new_login_type",
       "login_type_changed",
       "is_new_challenge",
@@ -204,6 +210,8 @@
       "distinct_countries_7d",
       "distinct_countries_30d",
       "distinct_countries_to_date",
+      "travel_distance_band",
+      "min_travel_speed_band",
       "login_type",
       "login_challenge_method",
       "is_new_login_type",

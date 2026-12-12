@@ -32,6 +32,8 @@ distinct_countries_24h,0,0.0
 distinct_countries_7d,0,0.0
 distinct_countries_30d,0,0.0
 distinct_countries_to_date,0,0.0
+travel_distance_band,12197,16.58846410162253
+min_travel_speed_band,12197,16.58846410162253
 login_type,0,0.0
 login_challenge_method,0,0.0
 is_new_login_type,0,0.0

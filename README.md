@@ -6,7 +6,7 @@
 
 **HEIAuthRisk** is a pseudonymized dataset of successful authentications in cloud identity environments, built from real records of two higher-education institutions.
 
-Release **v1.0.1** contains **73,527 successful authentication events** from **12,190 pseudonymized actors**, observed between **19 December 2025 and 12 August 2026**. Each event combines temporal, historical, network, geographic and authentication attributes with `provider_suspicious`, the operational flag set by the identity provider.
+Release **v1.0.2** contains **73,527 successful authentication events** from **12,190 pseudonymized actors**, observed between **19 December 2025 and 12 August 2026**. Each event combines temporal, historical, network, geographic and authentication attributes with `provider_suspicious`, the operational flag set by the identity provider.
 
 > **Important:** `provider_suspicious = 1` only means that the identity provider flagged the event. It is **not** ground truth of an attack, a compromise or confirmed malicious activity.
 
@@ -14,8 +14,8 @@ The release has two access levels:
 
 | Schema | Attributes | Distribution |
 |---|---:|---|
-| Public | 42 | Open, in this repository |
-| Restricted | 50 (the 42 public attributes plus 8 finer-grained ones) | Controlled access only |
+| Public | 44 | Open, in this repository |
+| Restricted | 52 (the 44 public attributes plus 8 finer-grained ones) | Controlled access only |
 
 Intended uses: open research, behavioral analysis, identity security, UEBA, risk-based authentication, and the development of independent anomaly-detection methods.
 
@@ -40,7 +40,7 @@ Intended uses: open research, behavioral analysis, identity security, UEBA, risk
 
 | Document | Purpose |
 |---|---|
-| [Data Dictionary](public/docs/DATA_DICTIONARY.md) | Operational definition of the 42 public and 8 restricted attributes |
+| [Data Dictionary](public/docs/DATA_DICTIONARY.md) | Operational definition of the 44 public and 8 restricted attributes |
 | [Schema](public/docs/SCHEMA.md) | Formal structure of the public and restricted schemas |
 | [Data Audit Report](public/docs/DATA_AUDIT_REPORT.md) | Integrity, consistency and quality audit |
 | [Privacy and Pseudonymization](public/docs/PRIVACY_PSEUDONYMIZATION.md) | Pseudonymization, data minimization and privacy limits |
@@ -57,7 +57,7 @@ Intended uses: open research, behavioral analysis, identity security, UEBA, risk
 | Authentication events | 73,527 |
 | Pseudonymized actors | 12,190 |
 | Institutions | 2 |
-| Public / restricted attributes | 42 / 50 |
+| Public / restricted attributes | 44 / 52 |
 | `provider_suspicious = 1` | 7,196 (9.79%) |
 | `provider_suspicious = 0` | 66,331 |
 | Coverage (hour, UTC) | 2025-12-19 19:00 to 2026-08-12 16:00 |
@@ -79,7 +79,7 @@ HEIAuthRisk/
 │
 └── public/
     ├── data/
-    │   ├── HEIAuthRisk_public_v1.csv            # public dataset (42 attributes)
+    │   ├── HEIAuthRisk_public_v1.csv            # public dataset (44 attributes)
     │   ├── HEIAuthRisk_public_demo_sample.csv   # small sample for tutorials and tests
     │   ├── dataset_manifest_v1.json             # metadata, schema and checksums
     │   ├── article_one_results/                 # outputs of the Article 1 notebook
@@ -173,7 +173,7 @@ import pandas as pd
 df = pd.read_csv('public/data/HEIAuthRisk_public_v1.csv', low_memory=False)
 
 assert len(df) == 73527, f'Unexpected number of events: {len(df)}'
-assert len(df.columns) == 42, f'Unexpected number of attributes: {len(df.columns)}'
+assert len(df.columns) == 44, f'Unexpected number of attributes: {len(df.columns)}'
 assert df['actor_pseudo_id'].nunique() == 12190
 assert df['event_id'].is_unique, 'event_id must be unique'
 assert df['provider_suspicious'].value_counts().to_dict() == {0: 66331, 1: 7196}
@@ -186,7 +186,7 @@ print('Minimum test passed:', len(df), 'events,', len(df.columns), 'public attri
 Expected output:
 
 ```text
-Minimum test passed: 73527 events, 42 public attributes
+Minimum test passed: 73527 events, 44 public attributes
 ```
 
 For a full check against the manifest (row count, schema and SHA-256), run:
@@ -199,7 +199,7 @@ python public/src/validate_release.py
 
 ## Schemas
 
-### Public schema (42 attributes)
+### Public schema (44 attributes)
 
 File: `public/data/HEIAuthRisk_public_v1.csv`
 
@@ -212,13 +212,15 @@ The attributes are organized in six blocks:
 5. authentication;
 6. provider signal.
 
-Public timestamps are generalized to the hour (`event_time_hour_utc`). Window and interval features (`hours_since_last_login`, `logins_24h`, etc.) were computed from the exact time and are published as derived values.
+Public timestamps are generalized to the hour (`event_time_hour_utc`), and every public temporal feature (`hours_since_last_login`, `logins_24h`, etc.) is computed from that hourly value, so no public attribute carries finer timing information.
+
+`travel_distance_band` and `min_travel_speed_band` give coarse bands of the displacement since the previous login, without coordinates, city, km or speed values.
 
 See the [Data Dictionary](public/docs/DATA_DICTIONARY.md) and the [Schema](public/docs/SCHEMA.md).
 
-### Restricted schema (50 attributes)
+### Restricted schema (52 attributes)
 
-The restricted schema contains the 42 public attributes plus:
+The restricted schema contains the 44 public attributes plus:
 
 ```text
 event_time
@@ -230,6 +232,8 @@ longitude
 travel_distance_km
 travel_speed_kmh
 ```
+
+In the restricted schema, the activity features (`hours_since_last_login`, `hours_since_first_login`, `logins_24h/7d/30d`, `login_rate_30d`) keep the same names but are computed from the exact `event_time`.
 
 The restricted file is not distributed publicly (see [Data availability](#data-availability)).
 
@@ -260,20 +264,24 @@ The notebooks look for the public CSV at `public/data/HEIAuthRisk_public_v1.csv`
 3. **Authentication.** Distributions of `login_type`, `login_challenge_method` and `provider_suspicious`, and the derived novelty, change and recent-diversity attributes.
 4. **Geography.** Distribution by country and continent, recent country diversity, and geographic change and novelty. Normalized country values are kept as they are.
 5. **Network.** `actor_network_id` supports, within one actor, first network occurrence, network change, distinct networks over 24 h, 7 days and 30 days, and the cumulative number of networks seen.
-6. **Missingness.** A missing-value report for the 42 public attributes. Some missing values are structural; for example, `hours_since_last_login` is empty on each actor's first observed event.
+6. **Missingness.** A missing-value report for the 44 public attributes. Some missing values are structural; for example, `hours_since_last_login` is empty on each actor's first observed event.
 
 ### Article 1: XGBoost + SHAP
 
-`article1_xgboost_shap.ipynb` trains a model to predict the provider flag and explains it with SHAP. Test-set results:
+`article1_xgboost_shap.ipynb` trains a model to predict the provider flag and explains it with SHAP. On the public schema, test-set results over five seeds (`public/src/multi_seed_evaluation.py`) are:
 
-| Model | ROC-AUC | PR-AUC |
+| Model (public schema, 39 predictors) | ROC-AUC | PR-AUC |
 |---|---:|---:|
-| Decision Tree (max_depth = 6, min_samples_leaf = 50) | 0.7795 | 0.2741 |
-| XGBoost (max_depth = 6) | 0.9015 | 0.4045 |
+| Decision Tree (max_depth = 6) | 0.758 | 0.464 |
+| XGBoost (max_depth = 6) | 0.948 ± 0.003 | 0.626 ± 0.011 |
 
-The Decision Tree's `min_samples_leaf` is tuned on validation PR-AUC over {1, 2, 5, 10, 20, 50, 100, 200, 500} (`decision_tree_min_samples_leaf_tuning.csv`). XGBoost uses row subsampling with a fixed seed, and rows within the same hour are ordered by `event_id`. Its metrics therefore vary slightly with the row order (v1.0 gave ROC-AUC 0.8999 and PR-AUC 0.4007 on the same events).
+The article takes its reference results from the restricted schema (exact time, travel distance and speed): XGBoost 0.952 / 0.645 and Decision Tree 0.904 / 0.505. The public schema approximates them with XGBoost, less closely with a single tree.
 
-A robustness check without the `month` attribute (set `HEIAUTHRISK_EXCLUDE_FEATURES=month` before running the notebook) gives ROC-AUC 0.8693 and PR-AUC 0.3651 for XGBoost; its outputs are in `public/data/xgboost_shap_outputs_no_month/`.
+Precision and recall at the threshold selected on the validation set vary widely between seeds, so compare models by ROC-AUC and PR-AUC.
+
+A robustness check without the `month` attribute is run by setting `HEIAUTHRISK_EXCLUDE_FEATURES=month` before running the notebook; its outputs are in `public/data/xgboost_shap_outputs_no_month/`.
+
+`public/src/actor_behavior_analysis.py` compares each account with its own history (Mantel-Haenszel odds ratios, one stratum per actor); outputs are in `public/data/actor_behavior_outputs/`.
 
 ### Article 1: feature enrichment
 
@@ -283,7 +291,8 @@ A robustness check without the `month` attribute (set `HEIAUTHRISK_EXCLUDE_FEATU
 |---|---:|---:|---:|
 | Login | 79.51 ± 0.32 | 29.37 ± 0.57 | 32.71 ± 1.01 |
 | Login + Network++ | 89.63 ± 0.28 | 41.53 ± 0.39 | 39.30 ± 0.95 |
-| Login + all history (full) | 89.85 ± 0.29 | 39.61 ± 0.59 | 40.21 ± 1.15 |
+| Login + Geo++ | 86.63 ± 0.93 | 42.95 ± 1.23 | 46.06 ± 1.89 |
+| Login + all history (full) | 94.75 ± 0.34 | 62.58 ± 1.05 | 52.46 ± 5.11 |
 
 Full tables for both models, per-seed runs and LaTeX versions are in `public/data/feature_enrichment_outputs/`.
 
@@ -293,15 +302,15 @@ Full tables for both models, per-seed runs and LaTeX versions are in `public/dat
 
 `dataset_manifest_v1.json` records the dataset and schema version, row and actor counts, coverage period, column names and order, the SHA-256 of each file, pseudonymization rules and processing counts.
 
-Public SHA-256 of `HEIAuthRisk_public_v1.csv` (v1.0.1):
+Public SHA-256 of `HEIAuthRisk_public_v1.csv` (v1.0.2):
 
 ```text
-efe0ae97050bf6d55cea5354b55b21f16ad1ad24e4a08b3aa8e8bb9ecc468bd2
+5d585e817af53bdcfd7e3d9556efa7e1bb491d7a490afd023fc70d340915a1af
 ```
 
 The full release gate runs on the restricted data and is not distributed. It checks, among other things:
 
-- the exact 42/50 schemas and SHA-256 hashes;
+- the exact 44/52 schemas and SHA-256 hashes;
 - public/restricted alignment by `event_id`, uniqueness and value domains;
 - absence of prohibited attributes;
 - independent reconstruction of temporal, network, geographic, authentication and mobility features;
@@ -315,7 +324,7 @@ A release is considered validated only when the gate ends with `RELEASE VALIDATI
 
 | Level | What is possible |
 |---|---|
-| **Public analytical reproducibility** | Run every analysis directly on the 42 public attributes. |
+| **Public analytical reproducibility** | Run every analysis directly on the 44 public attributes. |
 | **Reconstruction of public attributes** | Recompute the temporal, network, geographic and authentication indicators that depend only on public columns. |
 | **Methodological replication** | Another institution with legitimate access to its own logs can reuse the extraction and processing code to build a structurally comparable dataset. |
 | **Full reconstruction** | Not public: rebuilding the exact 73,527 events requires the original institutional logs and the private pseudonymization keys. |
@@ -326,7 +335,9 @@ Details: [Installation and Replication Guide](public/docs/INSTALLATION_AND_REPLI
 
 ## Versions
 
-**v1.0.1** (this release) contains the same 73,527 events, attributes and values as v1.0; all counts and results of Article 1 are unchanged. Only the pseudonyms differ:
+**v1.0.2** (this release) keeps the events, actors and pseudonyms of v1.0.1 and adds `travel_distance_band` and `min_travel_speed_band`. All public temporal features (`hours_since_last_login`, `hours_since_first_login`, `logins_24h/7d/30d`, `login_rate_30d`) are now computed from the published hour, because values derived from exact timestamps allowed the true time behind the hourly value to be narrowed down. Model results changed (see the [Changelog](CHANGELOG.md)).
+
+**v1.0.1** contains the same 73,527 events, attributes and values as v1.0; all counts and results of Article 1 are unchanged. Only the pseudonyms differ:
 
 - identifiers are regenerated with new secret institutional keys, so `event_id`, `actor_pseudo_id` and `actor_network_id` in v1.0.1 cannot be linked to those of v1.0;
 - each identifier type now uses its own HMAC namespace (see [Privacy and Pseudonymization](public/docs/PRIVACY_PSEUDONYMIZATION.md));
@@ -359,7 +370,7 @@ Please cite the dataset using [`CITATION.cff`](CITATION.cff):
 ```text
 Pena, S. B. N.; Quincozes, S. E.; Miani, R. S.
 HEIAuthRisk: A Dataset of Successful Cloud Identity Authentication Events
-for Behavioral and Security Analysis. Version 1.0.1. 2026.
+for Behavioral and Security Analysis. Version 1.0.2. 2026.
 https://doi.org/10.5281/zenodo.24125311
 ```
 

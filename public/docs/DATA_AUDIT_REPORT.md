@@ -1,10 +1,10 @@
-# Quality and Audit Report — HEIAuthRisk v1.0.1 (42/50)
+# Quality and Audit Report — HEIAuthRisk v1.0.2 (44/52)
 
 ## 1. Scope
 
-The release contains **73,527 events**, **12,190 pseudonymized actors**, **2 institutions**, 42 public attributes, and 50 restricted attributes. The exact observed period is from **2025-12-19 19:56:08.276 UTC** to **2026-08-12 16:14:21.545 UTC**.
+The release contains **73,527 events**, **12,190 pseudonymized actors**, **2 institutions**, 44 public attributes, and 52 restricted attributes. The exact observed period is from **2025-12-19 19:56:08.276 UTC** to **2026-08-12 16:14:21.545 UTC**.
 
-The 42/50 schema was generated from the consolidated internal dataset of 73,527 events, preserving the same `event_id`, `actor_pseudo_id`, `institution_pseudo_id`, and `network_pseudo_id`. Processing of the 19 raw files removed 241 empty rows and 89 duplicate rows (see `dataset_manifest_v1.json`).
+The 44/52 schema was generated from the consolidated internal dataset of 73,527 events, preserving the same `event_id`, `actor_pseudo_id`, `institution_pseudo_id`, and `network_pseudo_id`. Processing of the 19 raw files removed 241 empty rows and 89 duplicate rows (see `dataset_manifest_v1.json`).
 
 ## 2. Core Statistics
 
@@ -63,10 +63,10 @@ All other public attributes are complete.
 
 ## 7. Integrity and Hashes
 
-- Public SHA-256 (`HEIAuthRisk_public_v1.csv`): `efe0ae97050bf6d55cea5354b55b21f16ad1ad24e4a08b3aa8e8bb9ecc468bd2`
-- Restricted SHA-256 (`HEIAuthRisk_restricted_v1.csv`): `ac097f713cb36733bbb6dd4464c0492ce90c42f8fc18a25c89f319d83c35ab9f`
+- Public SHA-256 (`HEIAuthRisk_public_v1.csv`): `5d585e817af53bdcfd7e3d9556efa7e1bb491d7a490afd023fc70d340915a1af`
+- Restricted SHA-256 (`HEIAuthRisk_restricted_v1.csv`): `47e731160e5bedd3dbbb1347c983532f575cb18c500ca9bc165203757a6792a6`
 - public/restricted rows: 73,527 / 73,527, aligned by `event_id` in the same order;
-- public/restricted columns: 42 / 50, the first 42 restricted columns identical to the public schema;
+- public/restricted columns: 44 / 52, the first 44 restricted columns identical to the public schema;
 - `event_id`: unique in both files;
 - `provider_suspicious` domain: {0,1};
 - `history_available`: absent from both scientific schemas;
@@ -75,6 +75,6 @@ All other public attributes are complete.
 
 ## 8. Reproducibility
 
-The public release allows recomputation of features based on `event_time_hour_utc`, `actor_network_id`, `ip_country`, `login_type`, and `login_challenge_method`. The exact login windows and intervals in hours were calculated using the restricted `event_time` and are published as derived values.
+The public release allows recomputation of every temporal and window feature from `event_time_hour_utc`, `prior_event_count`, `actor_network_id`, `ip_country`, `login_type` and `login_challenge_method`. The exact timestamp is available only in the restricted schema.
 
 The public checks in this report can be repeated with `python public/src/validate_release.py`.
