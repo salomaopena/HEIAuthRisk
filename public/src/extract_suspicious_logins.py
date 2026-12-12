@@ -17,6 +17,7 @@ from googleapiclient.discovery import build
 import ipaddress
 import csv
 import hashlib
+import hmac
 import os
 from functions import getGeoFromPI
 
@@ -31,8 +32,8 @@ DELEGATED_ADMIN = os.getenv('GOOGLE_WORKSPACE_ADMIN')
 START_TIME = os.getenv('START_TIME')
 END_TIME = os.getenv('END_TIME')
 MAX_RESULTS = int(os.getenv('MAX_RESULTS', 20))
-OUTPUT_FILE = BASE_DIR / os.getenv('OUTPUT_FILE', 'data/raw/suspicious_logins20.csv')
-
+OUTPUT_FILE = BASE_DIR / os.getenv('OUTPUT_FILE', 'data/raw/suspicious_logins.csv')
+ 
 
 # Ensure that the required environment variables are set
 if not SERVICE_ACCOUNT_FILE or not DELEGATED_ADMIN:
@@ -90,9 +91,17 @@ def detect_ip_version(ip_value):
     except Exception:
         return None
 
-# Function to hash sensitive information
+# Secret salt for the raw-file hashes (HMAC key). Plain SHA-256 of e-mails or IPs
+# can be reversed by hashing a list of candidates, so a secret key is required.
+# Generate one with: python -c "import secrets; print(secrets.token_hex(32))"
+ANON_SALT = os.getenv('ANON_SALT', '')
+if len(ANON_SALT) < 32:
+    raise ValueError("Please set ANON_SALT (at least 32 characters) in the .env file.")
+_SALT_BYTES = ANON_SALT.encode('utf-8')
+
+# Function to hash sensitive information (HMAC-SHA256 with the secret salt)
 def h(v: str) -> str:
-    return hashlib.sha256(v.encode('utf-8')).hexdigest()[:16] if v else None
+    return hmac.new(_SALT_BYTES, v.encode('utf-8'), hashlib.sha256).hexdigest()[:16] if v else None
 
 # Function to safely hash values, returning None for empty or None values
 def safe_hash(value):

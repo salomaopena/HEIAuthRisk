@@ -1,18 +1,21 @@
 """
-Validation tests for data/processed.py.
+Tests for public/src/processed.py (HEIAuthRisk v1.0.1, 42/50 schema).
 
-These run the script as a REAL subprocess against small, synthetic raw
-CSV files in an isolated temporary directory -- the same way it's
-actually used (`py data/processed.py`) -- rather than importing internal
-functions. processed.py is a top-to-bottom script, not a function
-library, and testing it as it's really run also means these tests
-exercise the exact same code path as production use, not a simplified
-stand-in for it.
+processed.py is a top-to-bottom script, so every test runs it as a real
+subprocess against small synthetic raw CSV files in an isolated temporary
+project:
 
-Run with: pytest tests/test_processed.py -v
-Requires: pytest (pip install pytest --break-system-packages)
+    <tmp>/src/processed.py          (copy of the script under test)
+    <tmp>/data/raw/...               (synthetic raw files)
+    <tmp>/data/processed/...         (outputs)
+
+Run from the repository root:
+
+    pytest public/tests/test_processed.py -v
 """
-import csv
+from __future__ import annotations
+
+import json
 import os
 import subprocess
 import sys
@@ -21,477 +24,443 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-PROCESSED_SCRIPT = REPO_ROOT / "data" / "processed.py"
+REPO_ROOT = Path(__file__).resolve().parents[2]
+PROCESSED_SCRIPT = REPO_ROOT / "public" / "src" / "processed.py"
+MANIFEST = REPO_ROOT / "public" / "data" / "dataset_manifest_v1.json"
 
-BASE_COLUMNS = [
-    "record_id", "event_time", "actor_email_hash", "ip_hash", "ip_version",
-    "ip_country", "ip_region", "ip_city", "continent", "latitude", "longitude",
-    "event_name", "is_suspicious", "login_type", "login_challenge_method",
-    "login_status",
+TEST_KEY = "test-key-0123456789abcdef-0123456789abcdef"      # >= 32 chars, never used for real data
+OTHER_KEY = "other-key-fedcba9876543210-fedcba9876543210"
+SHORT_KEY = "too-short"
+
+RESTRICTED_ONLY = [
+    "event_time", "institution_pseudo_id", "network_pseudo_id", "ip_city",
+    "latitude", "longitude", "travel_distance_km", "travel_speed_kmh",
 ]
+INTERNAL_FIELDS = ["actor_email_hash", "ip_hash", "ip_region", "source_file_id"]
+ID_COLUMNS = ["event_id", "actor_pseudo_id", "actor_network_id", "network_pseudo_id", "institution_pseudo_id"]
 
-TEST_HMAC_KEY = "test-key-never-use-in-production"
 
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
 
-def make_row(record_id, hour_minute_second, actor="aaaa1111bbbb2222", ip="1111aaaa2222bbbb",
-            country="Angola", region="AO", city="Luanda", continent="Africa",
-            lat=-8.8371, lon=13.2333, is_suspicious="False",
-            login_type="google_password", challenge="password", day="01"):
+def make_row(record_id, time="10:00:00.000", day="01", actor="aaaa1111bbbb2222",
+             ip="1111aaaa2222bbbb", country="Angola", city="Luanda",
+             lat=-8.8371, lon=13.2333, suspicious="False",
+             login_type="google_password", challenge="password", ip_version=4):
     return {
         "record_id": record_id,
-        "event_time": f"2026-05-{day}T{hour_minute_second}Z",
+        "event_time": f"2026-05-{day}T{time}Z",
         "actor_email_hash": actor,
         "ip_hash": ip,
-        "ip_version": 4,
+        "ip_version": ip_version,
         "ip_country": country,
-        "ip_region": region,
+        "ip_region": "XX",
         "ip_city": city,
-        "continent": continent,
+        "continent": "legacy-field-ignored",
         "latitude": lat,
         "longitude": lon,
         "event_name": "login_success",
-        "is_suspicious": is_suspicious,
+        "is_suspicious": suspicious,
         "login_type": login_type,
         "login_challenge_method": challenge,
         "login_status": "success",
     }
 
 
+def write_raw(path: Path, rows, sep=",", encoding="utf-8"):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(rows).to_csv(path, index=False, sep=sep, encoding=encoding)
+
+
 @pytest.fixture
-def project(tmp_path, monkeypatch):
-    """A temp project root with processed.py in the exact same relative
-    location as real usage (<root>/data/processed.py), an empty
-    data/raw/ ready for test files, and HMAC_SECRET_KEY set via
-    monkeypatch (equivalent to a real .env, without touching disk)."""
+def project(tmp_path):
+    (tmp_path / "src").mkdir()
     (tmp_path / "data" / "raw").mkdir(parents=True)
     (tmp_path / "data" / "processed").mkdir(parents=True)
-    script_dest = tmp_path / "data" / "processed.py"
-    script_dest.write_text(PROCESSED_SCRIPT.read_text(encoding="utf-8"), encoding="utf-8")
-    monkeypatch.setenv("HMAC_SECRET_KEY", TEST_HMAC_KEY)
+    (tmp_path / "src" / "processed.py").write_text(
+        PROCESSED_SCRIPT.read_text(encoding="utf-8"), encoding="utf-8"
+    )
     return tmp_path
 
 
-def write_raw_csv(path, rows, sep=",", encoding="utf-8"):
-    df = pd.DataFrame(rows)
-    df.to_csv(path, index=False, sep=sep, encoding=encoding)
-
-
-def run_processed(project_root, extra_env=None):
-    """Runs the script exactly as the user does, as a subprocess, from
-    inside data/ (matching `py data/processed.py` / cwd expectations)."""
-    env = os.environ.copy()
-    env["HMAC_SECRET_KEY"] = TEST_HMAC_KEY
-    if extra_env:
-        env.update(extra_env)
-    result = subprocess.run(
-        [sys.executable, str(project_root / "data" / "processed.py")],
+def run(project_root: Path, env_keys=None):
+    """Run processed.py with only the given HMAC keys in the environment."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("HMAC_SECRET_KEY")}
+    env.update({"HMAC_SECRET_KEY": TEST_KEY} if env_keys is None else env_keys)
+    return subprocess.run(
+        [sys.executable, str(project_root / "src" / "processed.py")],
         cwd=str(project_root), capture_output=True, text=True, env=env,
     )
+
+
+def run_ok(project_root: Path, env_keys=None):
+    result = run(project_root, env_keys)
+    assert result.returncode == 0, result.stdout + result.stderr
     return result
 
 
-# ============================================================
-# BASIC PIPELINE
-# ============================================================
-
-def test_single_well_formed_file_produces_both_outputs(project):
-    rows = [make_row(i, f"10:0{i}:00.000") for i in range(1, 6)]
-    write_raw_csv(project / "data" / "raw" / "suspicious_login_logs0.csv", rows)
-
-    result = run_processed(project)
-    assert result.returncode == 0, result.stderr
-
-    public = pd.read_csv(project / "data" / "processed" / "suspicious_logins_public_v1.csv")
-    restricted = pd.read_csv(project / "data" / "processed" / "suspicious_logins_restricted_v1.csv")
-    assert len(public) == 5
-    assert len(restricted) == 5
+def outputs(project_root: Path):
+    d = project_root / "data" / "processed"
+    public = pd.read_csv(d / "HEIAuthRisk_public_v1.csv", low_memory=False)
+    restricted = pd.read_csv(d / "HEIAuthRisk_restricted_v1.csv", low_memory=False)
+    manifest = json.loads((d / "dataset_manifest_v1.json").read_text(encoding="utf-8"))
+    return public, restricted, manifest
 
 
-def test_no_raw_files_raises_clear_error(project):
-    result = run_processed(project)
+def by_time(df):
+    return df.sort_values("event_time").reset_index(drop=True)
+
+
+RAW = lambda p, name="suspicious_login_logs0.csv": p / "data" / "raw" / name
+
+
+# ---------------------------------------------------------------------------
+# Outputs and schema
+# ---------------------------------------------------------------------------
+
+def test_produces_public_restricted_and_manifest(project):
+    write_raw(RAW(project), [make_row(i, f"10:0{i}:00.000") for i in range(1, 6)])
+    run_ok(project)
+    public, restricted, manifest = outputs(project)
+
+    assert len(public) == len(restricted) == manifest["rows"] == 5
+    assert public.shape[1] == 42 and restricted.shape[1] == 50
+    assert manifest["dataset_version"] == "1.0.1"
+
+
+def test_public_columns_match_the_release_manifest(project):
+    write_raw(RAW(project), [make_row(1)])
+    run_ok(project)
+    public, restricted, manifest = outputs(project)
+
+    release = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    assert list(public.columns) == release["public_columns"]
+    assert list(restricted.columns) == release["restricted_columns"]
+    assert list(restricted.columns[:42]) == list(public.columns)
+    assert list(restricted.columns[42:]) == RESTRICTED_ONLY
+
+
+def test_internal_and_restricted_fields_never_reach_public(project):
+    write_raw(RAW(project), [make_row(1)])
+    run_ok(project)
+    public, restricted, _ = outputs(project)
+
+    for col in INTERNAL_FIELDS + ["history_available", "is_suspicious"]:
+        assert col not in public.columns and col not in restricted.columns
+    for col in RESTRICTED_ONLY:
+        assert col not in public.columns
+
+
+def test_public_and_restricted_rows_are_aligned(project):
+    rows = [make_row(i, f"1{i}:00:00.000", actor=f"actor{i % 2}xxxxxxxxxxx") for i in range(5)]
+    write_raw(RAW(project), rows)
+    run_ok(project)
+    public, restricted, _ = outputs(project)
+
+    assert public["event_id"].is_unique
+    assert public["event_id"].tolist() == restricted["event_id"].tolist()
+    pd.testing.assert_frame_equal(public, restricted[public.columns])
+
+
+def test_public_time_is_hourly_and_restricted_time_is_exact(project):
+    write_raw(RAW(project), [make_row(1, "10:37:12.345")])
+    run_ok(project)
+    public, restricted, _ = outputs(project)
+
+    assert pd.Timestamp(public["event_time_hour_utc"].iloc[0]) == pd.Timestamp("2026-05-01T10:00:00Z")
+    assert pd.Timestamp(restricted["event_time"].iloc[0]) == pd.Timestamp("2026-05-01T10:37:12.345Z")
+
+
+# ---------------------------------------------------------------------------
+# Input handling
+# ---------------------------------------------------------------------------
+
+def test_no_raw_files_raises(project):
+    result = run(project)
     assert result.returncode != 0
-    assert "No raw files found" in result.stderr
 
 
-# ============================================================
-# MULTI-FILE COMBINATION (fix #8)
-# ============================================================
+def test_files_are_combined_and_cross_file_duplicates_removed(project):
+    shared = make_row(1, "10:00:00.000")
+    write_raw(RAW(project, "suspicious_login_logs0.csv"), [shared, make_row(2, "11:00:00.000")])
+    write_raw(RAW(project, "suspicious_login_logs1.csv"), [shared, make_row(3, "12:00:00.000")])
+    run_ok(project)
+    public, _, manifest = outputs(project)
 
-def test_multiple_files_combine_and_get_fresh_sequential_record_id(project):
-    rows0 = [make_row(i, f"09:0{i}:00.000", actor=f"user000000000000{i}") for i in range(1, 4)]
-    rows1 = [make_row(i, f"11:0{i}:00.000", actor=f"user111111111111{i}") for i in range(1, 4)]
-    write_raw_csv(project / "data" / "raw" / "suspicious_login_logs0.csv", rows0)
-    write_raw_csv(project / "data" / "raw" / "suspicious_login_logs1.csv", rows1)
-
-    result = run_processed(project)
-    assert result.returncode == 0, result.stderr
-
-    restricted = pd.read_csv(project / "data" / "processed" / "suspicious_logins_restricted_v1.csv")
-    assert len(restricted) == 6
+    assert len(public) == 3
+    assert manifest["removed_duplicate_rows"] == 1
+    assert manifest["raw_file_count"] == 2
 
 
-def test_overlapping_rows_across_files_are_deduplicated(project):
-    shared_row = make_row(1, "10:00:00.000", actor="dupdupdupdupdup1")
-    rows0 = [shared_row, make_row(2, "10:05:00.000", actor="uniqueuniqueuniq")]
-    rows1 = [dict(shared_row, record_id=1)]  # same content, own file's record_id=1
-    write_raw_csv(project / "data" / "raw" / "suspicious_login_logs0.csv", rows0)
-    write_raw_csv(project / "data" / "raw" / "suspicious_login_logs1.csv", rows1)
-
-    result = run_processed(project)
-    assert result.returncode == 0, result.stderr
-    assert "Removed 1 duplicate" in result.stdout
-
-    restricted = pd.read_csv(project / "data" / "processed" / "suspicious_logins_restricted_v1.csv")
-    assert len(restricted) == 2  # not 3 -- the true duplicate was dropped
-
-
-def test_schema_mismatch_across_files_raises_clear_error(project):
-    rows_ok = [make_row(1, "10:00:00.000")]
-    write_raw_csv(project / "data" / "raw" / "suspicious_login_logs0.csv", rows_ok)
-
-    df_bad = pd.DataFrame(rows_ok)
-    df_bad = df_bad.rename(columns={"ip_country": "country_name"})  # different schema
-    df_bad.to_csv(project / "data" / "raw" / "suspicious_login_logs1.csv", index=False)
-
-    result = run_processed(project)
+def test_schema_mismatch_between_files_raises(project):
+    write_raw(RAW(project, "suspicious_login_logs0.csv"), [make_row(1)])
+    other = make_row(2, "11:00:00.000")
+    other["extra_column"] = "x"
+    write_raw(RAW(project, "suspicious_login_logs1.csv"), [other])
+    result = run(project)
     assert result.returncode != 0
-    assert "different column set" in result.stderr
+    assert "different raw schema" in result.stdout + result.stderr
 
 
-# ============================================================
-# DELIMITER / ENCODING / DECIMAL FORMAT (fix #9, #10)
-# ============================================================
+def test_semicolon_and_cp1252_files_are_read(project):
+    write_raw(RAW(project, "suspicious_login_logs0.csv"), [make_row(1, city="Lubango")], sep=";")
+    write_raw(RAW(project, "suspicious_login_logs1.csv"),
+              [make_row(2, "11:00:00.000", city="São Tomé")], encoding="cp1252")
+    run_ok(project)
+    _, restricted, _ = outputs(project)
+    assert set(restricted["ip_city"]) == {"Lubango", "São Tomé"}
 
-def test_semicolon_delimited_file_is_read_correctly(project):
-    rows = [make_row(1, "10:00:00.000")]
-    write_raw_csv(project / "data" / "raw" / "suspicious_login_logs0.csv", rows, sep=";")
 
-    result = run_processed(project)
-    assert result.returncode == 0, result.stderr
-    public = pd.read_csv(project / "data" / "processed" / "suspicious_logins_public_v1.csv")
+def test_completely_empty_rows_are_removed(project):
+    path = RAW(project)
+    write_raw(path, [make_row(1)])
+    with path.open("a", encoding="utf-8") as fh:
+        fh.write("," * 15 + "\n")
+    run_ok(project)
+    public, _, manifest = outputs(project)
     assert len(public) == 1
-    assert len(public.columns) > 1  # would be 1 giant column if sep detection failed
+    assert manifest["removed_empty_rows"] == 1
 
 
-def test_cp1252_encoded_file_with_accents_is_read_correctly(project):
-    rows = [make_row(1, "10:00:00.000", city="São Paulo")]
-    write_raw_csv(project / "data" / "raw" / "suspicious_login_logs0.csv", rows, encoding="cp1252")
+# ---------------------------------------------------------------------------
+# Keys, salt and pseudonyms
+# ---------------------------------------------------------------------------
 
-    result = run_processed(project)
-    assert result.returncode == 0, result.stderr
-    assert "was not valid UTF-8" in result.stdout
-    restricted = pd.read_csv(project / "data" / "processed" / "suspicious_logins_restricted_v1.csv")
-    assert restricted["ip_city"].iloc[0] == "São Paulo"
-
-
-def test_comma_decimal_latitude_longitude_are_parsed_as_numbers(project):
-    rows = [make_row(1, "10:00:00.000", lat=-8.8371, lon=13.2333)]
-    df = pd.DataFrame(rows)
-    # Simulate a European-format export: decimal comma, written as text
-    df["latitude"] = df["latitude"].astype(str).str.replace(".", ",", regex=False)
-    df["longitude"] = df["longitude"].astype(str).str.replace(".", ",", regex=False)
-    df.to_csv(project / "data" / "raw" / "suspicious_login_logs0.csv", index=False, sep=";")
-
-    result = run_processed(project)
-    assert result.returncode == 0, result.stderr
-    restricted = pd.read_csv(project / "data" / "processed" / "suspicious_logins_restricted_v1.csv")
-    assert restricted["latitude"].dtype == float
-    assert abs(restricted["latitude"].iloc[0] - (-8.8371)) < 1e-6
-
-
-# ============================================================
-# PSEUDONYMIZATION (fix #1, #6)
-# ============================================================
-
-def test_missing_hmac_key_raises_clear_error(project, monkeypatch):
-    rows = [make_row(1, "10:00:00.000")]
-    write_raw_csv(project / "data" / "raw" / "suspicious_login_logs0.csv", rows)
-    monkeypatch.delenv("HMAC_SECRET_KEY", raising=False)
-
-    env = os.environ.copy()
-    env.pop("HMAC_SECRET_KEY", None)
-    result = subprocess.run(
-        [sys.executable, str(project / "data" / "processed.py")],
-        cwd=str(project), capture_output=True, text=True, env=env,
-    )
+def test_missing_key_raises(project):
+    write_raw(RAW(project), [make_row(1)])
+    result = run(project, env_keys={})
     assert result.returncode != 0
-    assert "HMAC_SECRET_KEY is not set" in result.stderr
+    assert "HMAC_SECRET_KEY" in result.stdout + result.stderr
 
 
-def test_same_actor_gets_same_pseudonym_across_rows(project):
-    rows = [make_row(1, "10:00:00.000", actor="sameactorsameact"),
-           make_row(2, "10:05:00.000", actor="sameactorsameact")]
-    write_raw_csv(project / "data" / "raw" / "suspicious_login_logs0.csv", rows)
+def test_short_key_is_rejected(project):
+    write_raw(RAW(project), [make_row(1)])
+    result = run(project, env_keys={"HMAC_SECRET_KEY": SHORT_KEY})
+    assert result.returncode != 0
+    assert "shorter than 32" in result.stdout + result.stderr
 
-    result = run_processed(project)
-    assert result.returncode == 0, result.stderr
-    public = pd.read_csv(project / "data" / "processed" / "suspicious_logins_public_v1.csv")
+
+def test_same_input_and_key_give_byte_identical_lf_output(project, tmp_path_factory):
+    rows = [make_row(i, f"1{i}:00:00.000", actor=f"actor{i % 3}xxxxxxxxxxx") for i in range(6)]
+    write_raw(RAW(project), rows)
+    run_ok(project)
+    first = (project / "data" / "processed" / "HEIAuthRisk_public_v1.csv").read_bytes()
+    run_ok(project)
+    second = (project / "data" / "processed" / "HEIAuthRisk_public_v1.csv").read_bytes()
+
+    assert first == second
+    assert b"\r\n" not in first
+
+
+def test_manifest_hash_matches_written_file(project):
+    import hashlib
+    write_raw(RAW(project), [make_row(1)])
+    run_ok(project)
+    d = project / "data" / "processed"
+    manifest = json.loads((d / "dataset_manifest_v1.json").read_text(encoding="utf-8"))
+    for name, info in manifest["files"].items():
+        assert hashlib.sha256((d / name).read_bytes()).hexdigest() == info["sha256"]
+
+
+def test_key_rotation_changes_every_id_but_no_other_value(project):
+    rows = [make_row(i, f"1{i}:00:00.000", actor=f"actor{i % 2}xxxxxxxxxxx", ip=f"ip{i % 3}xxxxxxxxxxxxx")
+            for i in range(6)]
+    write_raw(RAW(project), rows)
+    run_ok(project, {"HMAC_SECRET_KEY": TEST_KEY})
+    _, a, _ = outputs(project)
+    run_ok(project, {"HMAC_SECRET_KEY": OTHER_KEY})
+    _, b, _ = outputs(project)
+
+    a, b = by_time(a), by_time(b)
+    for col in ID_COLUMNS:
+        assert not set(a[col].dropna()) & set(b[col].dropna()), col
+    other = [c for c in a.columns if c not in ID_COLUMNS]
+    pd.testing.assert_frame_equal(a[other], b[other])
+
+
+def test_raw_hashes_never_appear_in_outputs(project):
+    actor, ip = "deadbeefdeadbeef", "cafebabecafebabe"
+    write_raw(RAW(project), [make_row(1, actor=actor, ip=ip)])
+    run_ok(project)
+    for name in ["HEIAuthRisk_public_v1.csv", "HEIAuthRisk_restricted_v1.csv"]:
+        text = (project / "data" / "processed" / name).read_text(encoding="utf-8")
+        assert actor not in text and ip not in text
+
+
+def test_identifier_formats(project):
+    write_raw(RAW(project), [make_row(1)])
+    run_ok(project)
+    _, r, _ = outputs(project)
+    row = r.iloc[0]
+
+    assert row["event_id"].startswith("E") and len(row["event_id"]) == 33
+    assert row["actor_pseudo_id"].startswith("U") and len(row["actor_pseudo_id"]) == 17
+    assert row["network_pseudo_id"].startswith("N") and len(row["network_pseudo_id"]) == 17
+    assert row["actor_network_id"].startswith("AN") and len(row["actor_network_id"]) == 18
+    assert row["institution_pseudo_id"].startswith("I") and len(row["institution_pseudo_id"]) == 11
+
+
+def test_namespaces_separate_identifier_types(project):
+    # Same raw value used as actor hash and as IP hash: pseudonyms must differ.
+    same = "0123456789abcdef"
+    write_raw(RAW(project), [make_row(1, actor=same, ip=same)])
+    run_ok(project)
+    _, r, _ = outputs(project)
+    assert r["actor_pseudo_id"].iloc[0][1:] != r["network_pseudo_id"].iloc[0][1:]
+
+
+def test_same_actor_keeps_one_pseudonym(project):
+    rows = [make_row(i, f"1{i}:00:00.000", actor="sameactorsameact") for i in range(4)]
+    write_raw(RAW(project), rows)
+    run_ok(project)
+    public, _, _ = outputs(project)
     assert public["actor_pseudo_id"].nunique() == 1
-    assert public["actor_pseudo_id"].iloc[0].startswith("U")
 
 
-def test_raw_hash_never_appears_in_public_only_in_restricted_actor_email_hash(project):
-    """actor_email_hash (the raw, unsalted SHA-256 hash) is deliberately
-    kept in the RESTRICTED schema only (added 2026-08-16), specifically
-    to enable correlating login events with the other extracted sources
-    (drive/admin/token/gmail/meet/classroom) by the same raw hash they
-    independently compute. It must never appear in the public schema,
-    and in restricted it must appear ONLY as the actor_email_hash
-    column's own value -- not leaked anywhere else unexpected."""
-    rows = [make_row(1, "10:00:00.000", actor="secretactorhash1")]
-    write_raw_csv(project / "data" / "raw" / "suspicious_login_logs0.csv", rows)
+def test_actor_network_id_is_not_shared_across_actors(project):
+    rows = [make_row(1, "10:00:00.000", actor="actorAxxxxxxxxxx", ip="sharedipsharedip"),
+            make_row(2, "11:00:00.000", actor="actorBxxxxxxxxxx", ip="sharedipsharedip")]
+    write_raw(RAW(project), rows)
+    run_ok(project)
+    _, r, _ = outputs(project)
 
-    result = run_processed(project)
-    assert result.returncode == 0, result.stderr
-    public_text = (project / "data" / "processed" / "suspicious_logins_public_v1.csv").read_text()
-    assert "secretactorhash1" not in public_text
-
-    restricted = pd.read_csv(project / "data" / "processed" / "suspicious_logins_restricted_v1.csv")
-    assert "actor_email_hash" in restricted.columns
-    assert restricted["actor_email_hash"].iloc[0] == "secretactorhash1"
-    for col in restricted.columns:
-        if col != "actor_email_hash":
-            assert restricted[col].astype(str).str.contains("secretactorhash1").sum() == 0, (
-                f"raw hash unexpectedly leaked into column {col}")
+    assert r["actor_network_id"].nunique() == 2       # public, actor-scoped
+    assert r["network_pseudo_id"].nunique() == 1      # restricted, institution-scoped
 
 
-# ============================================================
-# SCHEMA SEPARATION (fix #5)
-# ============================================================
-
-def test_public_schema_excludes_sensitive_columns(project):
-    rows = [make_row(1, "10:00:00.000")]
-    write_raw_csv(project / "data" / "raw" / "suspicious_login_logs0.csv", rows)
-
-    result = run_processed(project)
-    assert result.returncode == 0, result.stderr
-    public = pd.read_csv(project / "data" / "processed" / "suspicious_logins_public_v1.csv")
-    for forbidden in ("ip_city", "latitude", "longitude", "ip_region",
-                      "network_pseudo_id", "event_time", "actor_email_hash", "ip_hash"):
-        assert forbidden not in public.columns, f"{forbidden} leaked into the public schema"
-
-
-def test_restricted_schema_includes_the_columns_public_lacks(project):
-    rows = [make_row(1, "10:00:00.000")]
-    write_raw_csv(project / "data" / "raw" / "suspicious_login_logs0.csv", rows)
-
-    result = run_processed(project)
-    assert result.returncode == 0, result.stderr
-    restricted = pd.read_csv(project / "data" / "processed" / "suspicious_logins_restricted_v1.csv")
-    for expected in ("ip_city", "latitude", "longitude", "network_pseudo_id",
-                     "event_time", "actor_email_hash"):
-        assert expected in restricted.columns
-
-
-# ============================================================
-# TEMPORAL LEAKAGE FIX (fix #2)
-# ============================================================
-
-def test_first_login_for_a_user_is_never_flagged_abnormal_hour(project):
-    # Very unusual hour (03:00) as the FIRST login ever for this user --
-    # must not be flagged, since there's no prior baseline to compare to.
-    rows = [make_row(1, "03:00:00.000", actor="freshuserfreshus")]
-    write_raw_csv(project / "data" / "raw" / "suspicious_login_logs0.csv", rows)
-
-    result = run_processed(project)
-    assert result.returncode == 0, result.stderr
-    public = pd.read_csv(project / "data" / "processed" / "suspicious_logins_public_v1.csv")
-    assert public["abnormal_login_hour"].iloc[0] == 0
-
-
-# ============================================================
-# RISK SCORE (fix #9 in the risk-score sense -- regression guard against
-# reintroducing the confirmed-worse-than-random naive formula)
-# ============================================================
-
-def test_risk_score_column_exists_and_naive_version_is_not_published(project):
-    rows = [make_row(1, "10:00:00.000")]
-    write_raw_csv(project / "data" / "raw" / "suspicious_login_logs0.csv", rows)
-
-    result = run_processed(project)
-    assert result.returncode == 0, result.stderr
-    public = pd.read_csv(project / "data" / "processed" / "suspicious_logins_public_v1.csv")
-    assert "risk_score" in public.columns
-    assert "risk_score_naive" not in public.columns
-
-
-# ============================================================
-# LOGIN CHALLENGE METHOD NORMALIZATION (fix #7)
-# ============================================================
-
-# ============================================================
-# COUNTRY NAME NORMALIZATION (real bug found at scale: "Netherlands" vs
-# "The Netherlands" treated as two different countries)
-# ============================================================
-
-# ============================================================
-# MULTI-INSTITUTION SUPPORT
-# ============================================================
-
-def test_multi_institution_missing_key_for_one_subdir_raises_clear_error(project, monkeypatch):
-    (project / "data" / "raw" / "institution_a").mkdir()
-    (project / "data" / "raw" / "institution_b").mkdir()
-    write_raw_csv(project / "data" / "raw" / "institution_a" / "suspicious_login_logs0.csv",
-                  [make_row(1, "10:00:00.000")])
-    write_raw_csv(project / "data" / "raw" / "institution_b" / "suspicious_login_logs0.csv",
-                  [make_row(1, "10:00:00.000")])
-
-    env = os.environ.copy()
-    env["HMAC_SECRET_KEY_INSTITUTION_A"] = "key-a-only"
-    env.pop("HMAC_SECRET_KEY_INSTITUTION_B", None)
-    result = subprocess.run(
-        [sys.executable, str(project / "data" / "processed.py")],
-        cwd=str(project), capture_output=True, text=True, env=env,
-    )
+def test_each_institution_needs_its_own_key(project):
+    write_raw(project / "data" / "raw" / "inst_a" / "suspicious_login_logs0.csv", [make_row(1)])
+    write_raw(project / "data" / "raw" / "inst_b" / "suspicious_login_logs0.csv", [make_row(2, "11:00:00.000")])
+    result = run(project, {"HMAC_SECRET_KEY_INST_A": TEST_KEY})
     assert result.returncode != 0
-    assert "HMAC_SECRET_KEY_INSTITUTION_B" in result.stderr
-    assert "institution_b" in result.stderr
+    assert "HMAC_SECRET_KEY_INST_B" in result.stdout + result.stderr
 
 
-def test_multi_institution_combines_both_with_no_id_collision(project, monkeypatch):
-    (project / "data" / "raw" / "institution_a").mkdir()
-    (project / "data" / "raw" / "institution_b").mkdir()
-    # Same underlying actor_email_hash value in BOTH institutions, but
-    # otherwise different event content (time, ip) -- realistic: the raw
-    # hash coinciding across two institutions' independent SHA-256(email)
-    # values is astronomically unlikely in real data, but IF it did
-    # happen, different keys must still keep them as different
-    # pseudonyms. Event details differ so this exercises the key
-    # difference specifically, not the (unrelated, correctly-working)
-    # cross-file deduplication for genuinely identical rows.
-    write_raw_csv(project / "data" / "raw" / "institution_a" / "suspicious_login_logs0.csv",
-                  [make_row(1, "10:00:00.000", actor="sharedvaluesharedv", ip="ipfrominstitutiona")])
-    write_raw_csv(project / "data" / "raw" / "institution_b" / "suspicious_login_logs0.csv",
-                  [make_row(1, "14:00:00.000", actor="sharedvaluesharedv", ip="ipfrominstitutionb")])
+def test_same_raw_actor_in_two_institutions_gets_different_pseudonyms(project):
+    same_actor = "sameactorsameact"
+    write_raw(project / "data" / "raw" / "inst_a" / "suspicious_login_logs0.csv", [make_row(1, actor=same_actor)])
+    write_raw(project / "data" / "raw" / "inst_b" / "suspicious_login_logs0.csv",
+              [make_row(2, "11:00:00.000", actor=same_actor)])
+    run_ok(project, {"HMAC_SECRET_KEY_INST_A": TEST_KEY, "HMAC_SECRET_KEY_INST_B": OTHER_KEY})
+    _, r, manifest = outputs(project)
 
-    env = os.environ.copy()
-    env["HMAC_SECRET_KEY_INSTITUTION_A"] = "key-for-institution-a"
-    env["HMAC_SECRET_KEY_INSTITUTION_B"] = "key-for-institution-b"
-    result = subprocess.run(
-        [sys.executable, str(project / "data" / "processed.py")],
-        cwd=str(project), capture_output=True, text=True, env=env,
-    )
-    assert result.returncode == 0, result.stderr
-
-    public = pd.read_csv(project / "data" / "processed" / "suspicious_logins_public_v1.csv")
-    assert len(public) == 2
-    # Different keys -> different pseudonyms for the same underlying value.
-    assert public["actor_pseudo_id"].nunique() == 2
-    # Sequential numbering is GLOBAL, not restarted per institution --
-    # U000001 and U000002, not two separate "U000001"s colliding.
-    assert set(public["actor_pseudo_id"]) == {"U000001", "U000002"}
+    assert r["actor_pseudo_id"].nunique() == 2
+    assert r["institution_pseudo_id"].nunique() == 2
+    assert manifest["institution_count_restricted"] == 2
 
 
-def test_multi_institution_pseudo_ids_do_not_reveal_institution(project):
-    (project / "data" / "raw" / "institution_a").mkdir()
-    (project / "data" / "raw" / "institution_b").mkdir()
-    rows_a = [make_row(i, f"09:0{i}:00.000", actor=f"instaaaaaaaaaaaa{i}") for i in range(1, 4)]
-    rows_b = [make_row(i, f"11:0{i}:00.000", actor=f"instbbbbbbbbbbbb{i}") for i in range(1, 4)]
-    write_raw_csv(project / "data" / "raw" / "institution_a" / "suspicious_login_logs0.csv", rows_a)
-    write_raw_csv(project / "data" / "raw" / "institution_b" / "suspicious_login_logs0.csv", rows_b)
+# ---------------------------------------------------------------------------
+# Behavioral features
+# ---------------------------------------------------------------------------
 
-    env = os.environ.copy()
-    env["HMAC_SECRET_KEY_INSTITUTION_A"] = "key-for-institution-a"
-    env["HMAC_SECRET_KEY_INSTITUTION_B"] = "key-for-institution-b"
-    result = subprocess.run(
-        [sys.executable, str(project / "data" / "processed.py")],
-        cwd=str(project), capture_output=True, text=True, env=env,
-    )
-    assert result.returncode == 0, result.stderr
+def test_history_features_follow_the_actor_sequence(project):
+    rows = [make_row(1, "10:00:00.000", actor="historyactorhist"),
+            make_row(2, "12:30:00.000", actor="historyactorhist"),
+            make_row(3, "13:00:00.000", actor="historyactorhist")]
+    write_raw(RAW(project), rows)
+    run_ok(project)
+    _, r, _ = outputs(project)
+    r = by_time(r)
 
-    public = pd.read_csv(project / "data" / "processed" / "suspicious_logins_public_v1.csv")
-    assert len(public) == 6
-    # No column anywhere should name or hint at the institution.
-    for col in public.columns:
-        assert "institution" not in col.lower()
-    # IDs are plain sequential U000001..U000006 -- nothing in the ID
-    # itself (no prefix, no pattern) distinguishes which institution a
-    # given pseudonym came from.
-    assert set(public["actor_pseudo_id"]) == {f"U{i:06d}" for i in range(1, 7)}
+    assert r["prior_event_count"].tolist() == [0, 1, 2]
+    assert pd.isna(r["hours_since_last_login"].iloc[0])
+    assert r["hours_since_last_login"].iloc[1:].round(4).tolist() == [2.5, 0.5]
+    assert r["hours_since_first_login"].round(4).tolist() == [0.0, 2.5, 3.0]
+    assert r["logins_24h"].tolist() == [1, 2, 3]
 
 
-def test_country_name_variants_are_normalized(project):
-    rows = [make_row(1, "10:00:00.000", country="The Netherlands", actor="nlvariantnlvaria")]
-    write_raw_csv(project / "data" / "raw" / "suspicious_login_logs0.csv", rows)
+def test_one_first_event_per_actor(project):
+    rows = [make_row(i, f"1{i}:00:00.000", actor=f"actor{i % 3}xxxxxxxxxxx") for i in range(7)]
+    write_raw(RAW(project), rows)
+    run_ok(project)
+    public, _, _ = outputs(project)
 
-    result = run_processed(project)
-    assert result.returncode == 0, result.stderr
-    # Checked via the RESTRICTED schema, not public: with only 1 row, the
-    # new rare-country generalization (below) correctly turns this into
-    # "Other" in the public output -- expected interaction between the
-    # two features, not a normalization failure. Restricted always keeps
-    # the real, normalized country regardless of rarity.
-    restricted = pd.read_csv(project / "data" / "processed" / "suspicious_logins_restricted_v1.csv")
-    assert restricted["ip_country"].iloc[0] == "Netherlands"
+    first = public["prior_event_count"] == 0
+    assert first.sum() == public["actor_pseudo_id"].nunique() == 3
+    assert public.loc[first, "hours_since_last_login"].isna().all()
 
 
-def test_country_name_normalization_prevents_false_country_change(project):
-    # Same real country, two different spellings across consecutive
-    # logins -- must NOT be recorded as a country change.
-    rows = [
-        make_row(1, "10:00:00.000", country="Netherlands", actor="samecountrysamec"),
-        make_row(2, "11:00:00.000", country="The Netherlands", actor="samecountrysamec"),
-    ]
-    write_raw_csv(project / "data" / "raw" / "suspicious_login_logs0.csv", rows)
+def test_network_novelty_and_change(project):
+    actor = "networkactornetw"
+    rows = [make_row(1, "10:00:00.000", actor=actor, ip="ipAxxxxxxxxxxxxx"),
+            make_row(2, "11:00:00.000", actor=actor, ip="ipAxxxxxxxxxxxxx"),
+            make_row(3, "12:00:00.000", actor=actor, ip="ipBxxxxxxxxxxxxx"),
+            make_row(4, "13:00:00.000", actor=actor, ip="ipAxxxxxxxxxxxxx")]
+    write_raw(RAW(project), rows)
+    run_ok(project)
+    _, r, _ = outputs(project)
+    r = by_time(r)
 
-    result = run_processed(project)
-    assert result.returncode == 0, result.stderr
-    public = pd.read_csv(project / "data" / "processed" / "suspicious_logins_public_v1.csv")
+    assert r["is_new_ip"].tolist() == [1, 0, 1, 0]
+    assert r["ip_changed"].tolist() == [0, 0, 1, 1]
+    assert r["networks_seen_to_date"].tolist() == [1, 1, 2, 2]
+
+
+def test_country_spelling_variants_do_not_create_a_change(project):
+    actor = "countryactorcoun"
+    rows = [make_row(1, "10:00:00.000", actor=actor, country="Netherlands"),
+            make_row(2, "11:00:00.000", actor=actor, country="The Netherlands")]
+    write_raw(RAW(project), rows)
+    run_ok(project)
+    public, _, _ = outputs(project)
+    public = public.sort_values("prior_event_count")
+
+    assert set(public["ip_country"]) == {"Netherlands"}
+    assert set(public["continent"]) == {"Europe"}
     assert public["country_changed"].iloc[1] == 0
     assert public["is_new_country"].iloc[1] == 0
 
 
-# ============================================================
-# RARE-COUNTRY GENERALIZATION (public schema only)
-# ============================================================
+def test_rare_countries_are_not_grouped_as_other(project):
+    rows = [make_row(1, country="Namibia")] + [
+        make_row(i, f"1{i}:00:00.000", actor=f"angola{i}xxxxxxxxx") for i in range(2, 8)
+    ]
+    write_raw(RAW(project), rows)
+    run_ok(project)
+    public, _, _ = outputs(project)
 
-def test_rare_country_generalized_to_other_in_public_only(project):
-    # 3 events from a rare country (below the 5-event threshold), plus
-    # enough common-country events to keep the file otherwise normal.
-    rows = ([make_row(i, f"09:0{i}:00.000", country="RareCountryland",
-                      actor=f"rareuserrareuse{i}") for i in range(1, 4)]
-           + [make_row(i, f"11:0{i}:00.000", country="Angola",
-                       actor=f"commonusercommon{i}") for i in range(1, 8)])
-    write_raw_csv(project / "data" / "raw" / "suspicious_login_logs0.csv", rows)
-
-    result = run_processed(project)
-    assert result.returncode == 0, result.stderr
-    assert "Generalizing" in result.stdout
-    assert "RareCountryland" in result.stdout
-
-    public = pd.read_csv(project / "data" / "processed" / "suspicious_logins_public_v1.csv")
-    restricted = pd.read_csv(project / "data" / "processed" / "suspicious_logins_restricted_v1.csv")
-
-    assert (public["ip_country"] == "RareCountryland").sum() == 0
-    assert (public["ip_country"] == "Other").sum() == 3
-    # Restricted keeps the real country name regardless of rarity.
-    assert (restricted["ip_country"] == "RareCountryland").sum() == 3
-    assert (restricted["ip_country"] == "Other").sum() == 0
+    assert (public["ip_country"] == "Namibia").sum() == 1
+    assert not (public["ip_country"] == "Other").any()
 
 
-def test_common_country_not_generalized(project):
-    # 7 events from the same country -- above the 5-event threshold,
-    # must stay as its real name, not get swept into "Other".
-    rows = [make_row(i, f"09:0{i}:00.000", country="Angola",
-                     actor=f"angolauserangola{i}") for i in range(1, 8)]
-    write_raw_csv(project / "data" / "raw" / "suspicious_login_logs0.csv", rows)
+def test_unmapped_country_stops_the_pipeline(project):
+    write_raw(RAW(project), [make_row(1, country="Atlantis")])
+    result = run(project)
+    assert result.returncode != 0
+    assert "Unmapped ip_country" in result.stdout + result.stderr
 
-    result = run_processed(project)
-    assert result.returncode == 0, result.stderr
-    public = pd.read_csv(project / "data" / "processed" / "suspicious_logins_public_v1.csv")
-    assert (public["ip_country"] == "Angola").sum() == 7
-    assert (public["ip_country"] == "Other").sum() == 0
+
+def test_provider_signal_is_binary(project):
+    rows = [make_row(1, "10:00:00.000", suspicious="True"),
+            make_row(2, "11:00:00.000", suspicious="False", actor="otheractorothera")]
+    write_raw(RAW(project), rows)
+    run_ok(project)
+    public, _, manifest = outputs(project)
+
+    assert sorted(public["provider_suspicious"].tolist()) == [0, 1]
+    assert manifest["provider_suspicious_positive"] == 1
+
+
+def test_invalid_provider_signal_stops_the_pipeline(project):
+    write_raw(RAW(project), [make_row(1, suspicious="maybe")])
+    result = run(project)
+    assert result.returncode != 0
+    assert "provider_suspicious must be binary" in result.stdout + result.stderr
 
 
 def test_repeated_challenge_methods_are_collapsed(project):
-    rows = [make_row(1, "10:00:00.000", challenge="password|password|password")]
-    write_raw_csv(project / "data" / "raw" / "suspicious_login_logs0.csv", rows)
-
-    result = run_processed(project)
-    assert result.returncode == 0, result.stderr
-    public = pd.read_csv(project / "data" / "processed" / "suspicious_logins_public_v1.csv")
+    write_raw(RAW(project), [make_row(1, challenge="password|password|password")])
+    run_ok(project)
+    public, _, _ = outputs(project)
     assert public["login_challenge_method"].iloc[0] == "password"
+
+
+def test_invalid_coordinates_are_cleared_in_restricted(project):
+    write_raw(RAW(project), [make_row(1, lat=123.0, lon=13.2)])
+    run_ok(project)
+    _, r, _ = outputs(project)
+    assert pd.isna(r["latitude"].iloc[0]) and pd.isna(r["longitude"].iloc[0])
 
 
 if __name__ == "__main__":

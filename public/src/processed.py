@@ -43,7 +43,7 @@ PUBLIC_FILE = PROCESSED_DIR / "HEIAuthRisk_public_v1.csv"
 RESTRICTED_FILE = PROCESSED_DIR / "HEIAuthRisk_restricted_v1.csv"
 MANIFEST_FILE = PROCESSED_DIR / "dataset_manifest_v1.json"
 
-DATASET_VERSION = "1.0"
+DATASET_VERSION = "1.0.1"
 SCHEMA_VERSION = "1.0"
 CANONICAL_ORDERING = "actor_pseudo_id_asc_then_event_time_utc_asc_then_event_id_asc"
 RELEASE_ORDERING = "event_time_utc_asc_then_event_id_asc"
@@ -63,18 +63,34 @@ def env_var_name_for_institution(folder_name: str) -> str:
     return f"HMAC_SECRET_KEY_{safe}"
 
 
-def hmac_hex(value: str, key_bytes: bytes, length: int = 16) -> str:
+# Pseudonymization scheme (v1.0.1)
+# --------------------------------
+# Every identifier is HMAC-SHA256(key, namespace || 0x1F || value), where:
+# - key is the secret institutional key (the "salt"/pepper), at least
+#   MIN_KEY_LENGTH characters, kept only in restricted storage;
+# - namespace separates identifier types (actor, network, actor_network,
+#   event, institution), so the same source value never yields the same
+#   pseudonym in two different fields.
+# Rotating the key changes every pseudonym but no count, value or feature.
+PSEUDONYMIZATION_SCHEME = "HMAC-SHA256(institution_key, namespace || 0x1F || value)"
+MIN_KEY_LENGTH = 32
+
+
+def hmac_hex(value: str, key_bytes: bytes, length: int = 16, namespace: str = "") -> str:
+    if not namespace:
+        raise ValueError("hmac_hex requires a namespace (domain separation).")
+    payload = f"{namespace}\x1f{value}"
     return hmac.new(
         key_bytes,
-        str(value).encode("utf-8"),
+        payload.encode("utf-8"),
         hashlib.sha256,
     ).hexdigest()[:length]
 
 
-def pseudonymize(value, key_bytes: bytes, prefix: str, length: int = 16):
+def pseudonymize(value, key_bytes: bytes, prefix: str, namespace: str, length: int = 16):
     if pd.isna(value) or value in (None, ""):
         return pd.NA
-    return prefix + hmac_hex(str(value), key_bytes, length)
+    return prefix + hmac_hex(str(value), key_bytes, length, namespace)
 
 
 def actor_scoped_network_id(actor_source, ip_source, key_bytes: bytes):
@@ -85,8 +101,8 @@ def actor_scoped_network_id(actor_source, ip_source, key_bytes: bytes):
     """
     if pd.isna(actor_source) or pd.isna(ip_source):
         return pd.NA
-    payload = f"actor_network\x1f{actor_source}\x1f{ip_source}"
-    return "AN" + hmac_hex(payload, key_bytes, 16)
+    payload = f"{actor_source}\x1f{ip_source}"
+    return "AN" + hmac_hex(payload, key_bytes, 16, "actor_network")
 
 
 def _canonical_event_value(value) -> str:
@@ -115,12 +131,22 @@ def build_event_ids(df: pd.DataFrame, event_columns) -> list[str]:
             f"{col}={_canonical_event_value(value)}"
             for col, value in zip(cols, row_values)
         )
-        out.append("E" + hmac_hex(payload, key, 32))
+        out.append("E" + hmac_hex(payload, key, 32, "event"))
     return out
 
 
 def institution_pseudo_id(folder_name: str, key_bytes: bytes) -> str:
-    return "I" + hmac_hex(folder_name, key_bytes, 10)
+    return "I" + hmac_hex(folder_name, key_bytes, 10, "institution")
+
+
+def load_key(env_name: str) -> bytes:
+    key = os.environ.get(env_name, "")
+    if len(key) < MIN_KEY_LENGTH:
+        raise RuntimeError(
+            f"{env_name} is missing or shorter than {MIN_KEY_LENGTH} characters. "
+            "Generate one with: python -c \"import secrets; print(secrets.token_hex(32))\""
+        )
+    return key.encode("utf-8")
 
 
 # ---------------------------------------------------------------------------
@@ -137,13 +163,7 @@ def discover_raw_files_with_keys():
         pairs = []
         for subdir in subdirs:
             env_name = env_var_name_for_institution(subdir.name)
-            key = os.environ.get(env_name)
-            if not key:
-                raise RuntimeError(
-                    f"{env_name} is not set for {subdir.name}. "
-                    "Each institution must have its own HMAC key."
-                )
-            key_bytes = key.encode("utf-8")
+            key_bytes = load_key(env_name)
             files = sorted(subdir.glob(RAW_FILE_PATTERN))
             if not files:
                 print(f"WARNING: no raw CSVs found under {subdir}")
@@ -151,13 +171,9 @@ def discover_raw_files_with_keys():
                 pairs.append((path, key_bytes, subdir.name))
         return pairs
 
-    key = os.environ.get("HMAC_SECRET_KEY")
-    if not key:
-        raise RuntimeError(
-            "HMAC_SECRET_KEY is not set. For multiple institutions, use "
-            "subdirectories and HMAC_SECRET_KEY_<INSTITUTION>."
-        )
-    key_bytes = key.encode("utf-8")
+    # Single institution: HMAC_SECRET_KEY. Multiple institutions: one
+    # subdirectory each and HMAC_SECRET_KEY_<INSTITUTION>.
+    key_bytes = load_key("HMAC_SECRET_KEY")
     return [
         (p, key_bytes, "single_institution")
         for p in sorted(RAW_DIR.glob(RAW_FILE_PATTERN))
@@ -234,7 +250,7 @@ COUNTRY_NAME_CANONICAL = {
     "The Netherlands": "Netherlands",
 }
 
-# Versioned mapping for every normalized country observed in SuspiciousLogin v1.
+# Versioned mapping for every normalized country observed in HEIAuthRisk v1.
 # The pipeline fails on a new non-null country until this deterministic mapping
 # is explicitly extended, preventing silent continent misclassification.
 COUNTRY_TO_CONTINENT_v1 = {
@@ -607,12 +623,12 @@ df["_stable_row_order"] = np.arange(len(df), dtype=np.int64)
 # Pseudonyms and event identifiers
 # ---------------------------------------------------------------------------
 df["actor_pseudo_id"] = [
-    pseudonymize(v, k, "U", 16)
+    pseudonymize(v, k, "U", "actor", 16)
     for v, k in zip(df["actor_email_hash"], df["_hmac_key_bytes"])
 ]
 
 df["network_pseudo_id"] = [
-    pseudonymize(v, k, "N", 16)
+    pseudonymize(v, k, "N", "network", 16)
     for v, k in zip(df["ip_hash"], df["_hmac_key_bytes"])
 ]
 
@@ -1036,20 +1052,27 @@ for forbidden in [
 # Write release and manifest
 # ---------------------------------------------------------------------------
 PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
-public_dataset.to_csv(PUBLIC_FILE, index=False)
-restricted_dataset.to_csv(RESTRICTED_FILE, index=False)
+public_dataset.to_csv(PUBLIC_FILE, index=False, lineterminator="\n")
+restricted_dataset.to_csv(RESTRICTED_FILE, index=False, lineterminator="\n")
 
 provider_positive = int((public_dataset["provider_suspicious"] == 1).sum())
 user_event_counts = public_dataset["actor_pseudo_id"].value_counts()
 
 manifest = {
-    "dataset_name": "SuspiciousLogin",
+    "dataset_name": "HEIAuthRisk",
     "dataset_version": DATASET_VERSION,
     "schema_version": SCHEMA_VERSION,
     "generated_at_utc": datetime.now(timezone.utc).isoformat(),
     "canonical_actor_ordering": CANONICAL_ORDERING,
     "release_ordering": RELEASE_ORDERING,
     "history_tie_breaker": "event_id_asc_for_equal_actor_and_event_time",
+    "pseudonymization": {
+        "scheme": PSEUDONYMIZATION_SCHEME,
+        "key_scope": "one secret key per institution, not distributed",
+        "min_key_length": MIN_KEY_LENGTH,
+        "namespaces": ["actor", "network", "actor_network", "event", "institution"],
+        "note": "v1.0.1 uses newly generated keys; pseudonyms are not linkable to v1.0",
+    },
     "timezone": "UTC",
     "time_min": restricted_dataset["event_time"].min().isoformat(),
     "time_max": restricted_dataset["event_time"].max().isoformat(),
@@ -1134,7 +1157,7 @@ manifest = {
 with MANIFEST_FILE.open("w", encoding="utf-8") as fh:
     json.dump(manifest, fh, ensure_ascii=False, indent=2)
 
-print("SuspiciousLogin v1 processing complete.")
+print("HEIAuthRisk v1 processing complete.")
 print(f"Canonical actor ordering: {CANONICAL_ORDERING}")
 print(f"Release ordering: {RELEASE_ORDERING}")
 print(

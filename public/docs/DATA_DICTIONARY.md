@@ -44,7 +44,7 @@ Calculated strictly in the actor's temporal order.
 |---:|---|---|---|---|---|
 | 8 | `prior_event_count` | Integer ≥ 0 | Cumulative history | Number of previous events observed for the same actor. | `0` |
 | 9 | `hours_since_last_login` | Decimal ≥ 0 | Exact timestamp | Interval in hours since the immediately preceding login: `(t_i - t_{i-1}) / 3600`. | `NA` |
-| 10 | `hours_since_first_observed_login` | Decimal ≥ 0 | Exact timestamp | Time in hours since the actor's first observed event in the collection: `(t_i - t_first) / 3600`. | `0.0` |
+| 10 | `hours_since_first_login` | Decimal ≥ 0 | Exact timestamp | Time in hours since the actor's first observed event in the collection: `(t_i - t_first) / 3600`. | `0.0` |
 | 11 | `logins_24h` | Integer ≥ 1 | Window `[t-24h, t]` | Total actor logins in the last 24 hours (includes the current event). | `1` |
 | 12 | `logins_7d` | Integer ≥ 1 | Window `[t-7d, t]` | Total actor logins in the last 7 days. | `1` |
 | 13 | `logins_30d` | Integer ≥ 1 | Window `[t-30d, t]` | Total actor logins in the last 30 days. | `1` |
@@ -57,7 +57,7 @@ Calculated strictly in the actor's temporal order.
 - `1 <= active_days_30d <= 30`
 - `active_days_30d <= logins_30d`
 - `hours_since_last_login = NA` at the first event
-- `hours_since_first_observed_login = 0.0` at the first event
+- `hours_since_first_login = 0.0` at the first event
 
 ---
 

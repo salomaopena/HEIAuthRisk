@@ -1,0 +1,5 @@
+# Data files are hashed in the manifest: store and check them out byte-for-byte.
+*.csv -text
+*.joblib binary
+*.pdf binary
+*.png binary

@@ -1,0 +1,114 @@
+{
+  "dataset": "HEIAuthRisk v1 public release",
+  "events": 73527,
+  "actors": 12190,
+  "target": "provider_suspicious",
+  "model": "XGBoost",
+  "split": "temporal 70/15/15 approximately, preserving complete UTC hours",
+  "rolling_temporal_validation": false,
+  "use_class_weight": true,
+  "scale_pos_weight": 8.947999226754302,
+  "roc_auc_test": 0.8692709455894049,
+  "pr_auc_test": 0.36510467096093435,
+  "shap_scope": "test",
+  "shap_backend": "xgboost_pred_contribs_sparse",
+  "shap_additivity_max_error": 2.384185791015625e-05,
+  "shap_approximate": false,
+  "shap_max_rows": null,
+  "shap_explained_events": 11033,
+  "top_source_variables": [
+    {
+      "source_variable": "login_type",
+      "mean_abs_shap": 1.5362303255736847,
+      "relative_percent": 19.22364164852595
+    },
+    {
+      "source_variable": "networks_seen_to_date",
+      "mean_abs_shap": 0.8826247478604903,
+      "relative_percent": 11.044738266479953
+    },
+    {
+      "source_variable": "is_new_ip",
+      "mean_abs_shap": 0.6639821734984238,
+      "relative_percent": 8.308751071930882
+    },
+    {
+      "source_variable": "ip_country",
+      "mean_abs_shap": 0.6487761172189761,
+      "relative_percent": 8.11846985437045
+    },
+    {
+      "source_variable": "login_challenge_method",
+      "mean_abs_shap": 0.5405470789368214,
+      "relative_percent": 6.764144130378651
+    },
+    {
+      "source_variable": "prior_event_count",
+      "mean_abs_shap": 0.4447161072601639,
+      "relative_percent": 5.564961802263788
+    },
+    {
+      "source_variable": "distinct_login_types_30d",
+      "mean_abs_shap": 0.43005707028700746,
+      "relative_percent": 5.381525719149613
+    },
+    {
+      "source_variable": "distinct_networks_30d",
+      "mean_abs_shap": 0.3964288895252692,
+      "relative_percent": 4.960718965439618
+    },
+    {
+      "source_variable": "event_hour",
+      "mean_abs_shap": 0.351904999902479,
+      "relative_percent": 4.403568592439779
+    },
+    {
+      "source_variable": "hours_since_first_login",
+      "mean_abs_shap": 0.33549992755904706,
+      "relative_percent": 4.198283469044945
+    }
+  ],
+  "group_importance": [
+    {
+      "group": "Authentication",
+      "mean_abs_shap": 2.9427831206131585,
+      "relative_percent": 36.82456153758882
+    },
+    {
+      "group": "Network",
+      "mean_abs_shap": 2.183716828444619,
+      "relative_percent": 27.325973894050342
+    },
+    {
+      "group": "Activity/history",
+      "mean_abs_shap": 1.3999083214254122,
+      "relative_percent": 17.517774166983667
+    },
+    {
+      "group": "Geography",
+      "mean_abs_shap": 0.941021922017416,
+      "relative_percent": 11.775492197444098
+    },
+    {
+      "group": "Temporal",
+      "mean_abs_shap": 0.5239293722542946,
+      "relative_percent": 6.556198203933072
+    }
+  ],
+  "local_highest_score_event": {
+    "selection_rule": "highest_score",
+    "position": 5838,
+    "event_id": "E9453b5e837af7b79f8b3da62592747eb",
+    "event_time_hour_utc": "2026-06-30T03:00:00+00:00",
+    "observed_provider_suspicious": 1,
+    "class1_model_score": 0.9982692003250122
+  },
+  "local_lowest_score_event": {
+    "selection_rule": "lowest_score",
+    "position": 9041,
+    "event_id": "E0a7fa07b88e6ab38aefd9bc8cc82c9b3",
+    "event_time_hour_utc": "2026-07-25T14:00:00+00:00",
+    "observed_provider_suspicious": 0,
+    "class1_model_score": 3.5145285437465645e-07
+  }
+}

@@ -14,7 +14,7 @@ source .venv/bin/activate
 # Windows PowerShell: .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install -r requirements.txt
-python src/validate_public_release.py
+python public/src/validate_release.py
 ```
 
 No Google credentials are required to use or validate the public CSV.
@@ -33,11 +33,26 @@ The extractor selects successful authentication events (`applicationName=login`,
 
 For multiple institutions, raw files must be separated by institution, and each institution must use a different HMAC key. The keys are not included in the release.
 
+Generate each secret (at least 32 characters) with:
+
+```bash
+python -c "import secrets; print(secrets.token_hex(32))"
+```
+
+and store it only in the restricted `.env` file:
+
+```text
+ANON_SALT=<secret used by the extractor>
+HMAC_SECRET_KEY_<INSTITUTION>=<one secret per institution>
+```
+
+Never share these values in messages, notebooks or commits. If a key is exposed, generate a new one and publish a new release.
+
 ## 3. Processing
 
-`src/processed.py` implements the 42/50 contract. The logical sequence is: cleaning → pseudonymization → canonical ordering → temporal features → activity/history → network → geography → authentication → provider signal → public/restricted schemas → validations.
+`public/src/processed.py` implements the 42/50 contract. The logical sequence is: cleaning → pseudonymization → canonical ordering → temporal features → activity/history → network → geography → authentication → provider signal → public/restricted schemas → validations.
 
-Methodological replication at another institution will produce a structurally comparable dataset, not the same 73,526 events.
+Methodological replication at another institution will produce a structurally comparable dataset, not the same 73,527 events.
 
 ## 4. Public Reproducibility versus Full Reconstruction
 

@@ -1,0 +1,3 @@
+selection_rule,position,event_id,event_time_hour_utc,observed_provider_suspicious,class1_model_score
+highest_score,5838,E9453b5e837af7b79f8b3da62592747eb,2026-06-30 03:00:00+00:00,1,0.9982692003250122
+lowest_score,9041,E0a7fa07b88e6ab38aefd9bc8cc82c9b3,2026-07-25 14:00:00+00:00,0,3.5145285437465645e-07

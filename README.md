@@ -1,205 +1,224 @@
 # HEIAuthRisk: Successful Cloud Identity Authentication Events for Behavioral and Security Analysis
 
-**HEIAuthRisk** is a pseudonymized dataset of successful authentications in cloud identity environments, built from real records from two higher education institutions.
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24125311.svg)](https://doi.org/10.5281/zenodo.24125311)
+![Dataset license: CC BY-NC 4.0](https://img.shields.io/badge/dataset-CC%20BY--NC%204.0-lightgrey)
+![Code license: MIT](https://img.shields.io/badge/code-MIT-blue)
 
-Release v1.0 contains **73,527 successful authentication events**, associated with **12,190 pseudonymized actors**, observed between **December 19, 2025, and August 12, 2026**. The dataset combines temporal, historical, network, geographic, and authentication attributes with the operational `provider_suspicious` signal provided by the identity provider.
+**HEIAuthRisk** is a pseudonymized dataset of successful authentications in cloud identity environments Cloud Identity, built from real records of two higher-education institutions.
 
-> **Important:** `provider_suspicious=1` only means that the event was flagged by the provider. The field does not constitute *ground truth* of an attack, compromise, or confirmed malicious activity.
+Release **v1.0.1** contains **73,527 successful authentication events** from **12,190 pseudonymized actors**, observed between **19 December 2025 and 12 August 2026**. Each event combines temporal, historical, network, geographic and authentication attributes with `provider_suspicious`, the operational flag set by the identity provider.
+
+> **Important:** `provider_suspicious = 1` only means that the identity provider flagged the event. It is **not** ground truth of an attack, a compromise or confirmed malicious activity.
 
 The release has two access levels:
 
-- **Public schema:** 42 attributes.
-- **Restricted schema:** 50 attributes, corresponding to the 42 public attributes plus 8 additional attributes with greater granularity.
-
-The public dataset was designed for open research, behavioral analysis, identity security studies, UEBA, risk-based authentication, and the development of independent anomaly detection methods.
-
----
-
-## `README.md` Structure
-
-This document provides the information needed to understand, install, validate, and reuse the public release of HEIAuthRisk v1.0.
-
-The structure includes:
-
-1. basic environment information;
-2. dependencies;
-3. security and privacy concerns;
-4. repository organization;
-5. installation;
-6. minimum test;
-7. reproduction of the analyses from Article 1;
-8. supplementary documentation;
-9. citation and licensing.
-
----
-
-## Related Documentation
-
-The documents below are part of the release specification and audit.
-
-| Document | Purpose | Link |
-|---|---|---|
-| **Data Dictionary** | Operational definition of the 42 public attributes and 8 additional restricted attributes | [Open Data Dictionary](public/docs/DATA_DICTIONARY.md) |
-| **Schema** | Formal structure of the public and restricted schemas | [Open Schema](public/docs/SCHEMA.md) |
-| **Data Audit Report** | Results of the integrity, consistency, and quality audit | [Open Audit Report](public/docs/DATA_AUDIT_REPORT.md) |
-| **Privacy and Pseudonymization Report** | Pseudonymization strategy, minimization, and privacy limitations | [Open Privacy Report](public/docs/PRIVACY_PSEUDONYMIZATION.md) |
-| **Installation and Replication Guide** | Detailed installation and methodological replication instructions | [Open guide](public/docs/INSTALLATION_AND_REPLICATION.md) |
-| **Dataset Manifest** | Machine-readable metadata, schema, hashes, and release information | [Open manifest](public/data/dataset_manifest_v1.json) |
-| **Public Results Notebook** | Reproduction of the descriptive analyses from Article 1 using only public data | [Open notebook](public/notebooks/article_one_results_analysis.ipynb) |
-
----
-
-## Badges Considered
-
-When applicable to scientific artifact evaluation processes, this release was organized to support criteria for:
-
-- **Availability:** accessible public data, documentation, and code;
-- **Functionality:** executable scripts and notebooks;
-- **Sustainability:** versioned structure, manifest, schema, and documentation;
-- **Reproducibility:** public analyses reproducible from the available dataset.
-
-*The formal awarding of any badge depends on the evaluation process of the corresponding conference or journal.*
-
----
-
-## Basic Information
-
-The public artifact consists primarily of tabular data in `.csv` format, Markdown documentation, Python scripts, and Jupyter notebooks.
-
-- **Operating system:** Linux, macOS, or Windows.
-- **Python:** 3.10 or higher.
-- **GPU:** not required for the descriptive analyses in Article 1.
-- **Recommended memory:** 2 GB of free RAM or more.
-- **Disk space:** at least 500 MB for the dataset, environment, and derived results.
-- **Network access:** required only to install dependencies and obtain repository files.
-
----
-
-## Dependencies
-
-The public analyses from Article 1 primarily use:
-
-| Dependency | Recommended version | Purpose |
+| Schema | Attributes | Distribution |
 |---|---:|---|
-| Python | 3.10+ | Execution language |
-| pandas | 2.0+ | Tabular data manipulation |
-| numpy | 1.24+ | Numerical operations |
-| matplotlib | 3.7+ | Figures and visualizations |
-| jupyter | current version | Notebook execution |
-| python-dotenv | current version | Local pipeline configuration, when applicable |
+| Public | 42 | Open, in this repository |
+| Restricted | 50 (the 42 public attributes plus 8 finer-grained ones) | Controlled access only |
 
-The exact versions tested by the authors are recorded in:
-
-[**`requirements.txt`**](requirements.txt)
+Intended uses: open research, behavioral analysis, identity security, UEBA, risk-based authentication, and the development of independent anomaly-detection methods.
 
 ---
 
-## Security and Privacy
+## Contents
 
-[**Privacy and Pseudonymization Report**](public/docs/PRIVACY_PSEUDONYMIZATION.md)
+1. [Key figures](#key-figures)
+2. [Repository structure](#repository-structure)
+3. [Requirements](#requirements)
+4. [Installation](#installation)
+5. [Minimum test](#minimum-test)
+6. [Schemas](#schemas)
+7. [Reproducing the analyses](#reproducing-the-analyses)
+8. [Validation, integrity and audit](#validation-integrity-and-audit)
+9. [Reproducibility levels](#reproducibility-levels)
+10. [Versions](#versions)
+11. [Data availability](#data-availability)
+12. [Citation, license and contact](#citation)
+
+### Documentation
+
+| Document | Purpose |
+|---|---|
+| [Data Dictionary](public/docs/DATA_DICTIONARY.md) | Operational definition of the 42 public and 8 restricted attributes |
+| [Schema](public/docs/SCHEMA.md) | Formal structure of the public and restricted schemas |
+| [Data Audit Report](public/docs/DATA_AUDIT_REPORT.md) | Integrity, consistency and quality audit |
+| [Privacy and Pseudonymization](public/docs/PRIVACY_PSEUDONYMIZATION.md) | Pseudonymization, data minimization and privacy limits |
+| [Installation and Replication Guide](public/docs/INSTALLATION_AND_REPLICATION.md) | Installation and methodological replication |
+| [Dataset Manifest](public/data/dataset_manifest_v1.json) | Machine-readable metadata, schema, row counts and SHA-256 hashes |
+| [Changelog](CHANGELOG.md) | Release history |
 
 ---
 
-## Two-Repository Structure
+## Key figures
 
-The recommended organization separates public material from internal and restricted artifacts.
+| Metric | Value |
+|---|---:|
+| Authentication events | 73,527 |
+| Pseudonymized actors | 12,190 |
+| Institutions | 2 |
+| Public / restricted attributes | 42 / 50 |
+| `provider_suspicious = 1` | 7,196 (9.79%) |
+| `provider_suspicious = 0` | 66,331 |
+| Coverage (hour, UTC) | 2025-12-19 19:00 to 2026-08-12 16:00 |
+
+---
+
+## Repository structure
 
 ```text
-HEIAuthRisk-public/                         (PUBLIC)
+HEIAuthRisk/
 ├── README.md
-├── LICENSE-DATASET.txt
-├── LICENSE-CODE.txt
+├── CHANGELOG.md
 ├── CITATION.cff
 ├── codemeta.json
 ├── .zenodo.json
+├── LICENSE.txt                      # code license (MIT)
+├── LICENSE-DATASET.txt              # dataset license (CC BY-NC 4.0)
 ├── requirements.txt
 │
-├── data/
-│   ├── HEIAuthRisk_public_v1.csv
-│   └── dataset_manifest_v1.json
-│
-├── notebooks/
-│   └── article_one_results_analysis.ipynb
-│
-├── src/
-│   └── processed.py
-│   └── extract_suspicious_logins.py
-│   └── validate_release.py
-│   └── validate_security_dataset.py
-│   └── functions.py
-│   └── benchmark_ml.py
-│
-└── docs/
-    ├── DATA_DICTIONARY.md
-    ├── SCHEMA.md
-    ├── DATA_AUDIT_REPORT.md
-    ├── PRIVACY_PSEUDONYMIZATION.md
-    └── INSTALLATION_AND_REPLICATION.md
+└── public/
+    ├── data/
+    │   ├── HEIAuthRisk_public_v1.csv            # public dataset (42 attributes)
+    │   ├── HEIAuthRisk_public_demo_sample.csv   # small sample for tutorials and tests
+    │   ├── dataset_manifest_v1.json             # metadata, schema and checksums
+    │   ├── article_one_results/                 # outputs of the Article 1 notebook
+    │   ├── xgboost_shap_outputs/                # outputs of the XGBoost + SHAP notebook
+    │   └── feature_enrichment_outputs/          # outputs of the feature-enrichment notebook
+    │
+    ├── docs/
+    │   ├── DATA_DICTIONARY.md
+    │   ├── SCHEMA.md
+    │   ├── DATA_AUDIT_REPORT.md
+    │   ├── PRIVACY_PSEUDONYMIZATION.md
+    │   └── INSTALLATION_AND_REPLICATION.md
+    │
+    ├── notebooks/
+    │   ├── article_one_results_analysis.ipynb   # Article 1: descriptive characterization (public data)
+    │   ├── article1_xgboost_shap.ipynb          # Article 1: XGBoost + SHAP (public data)
+    │   ├── article1_feature_enrichment.ipynb    # Article 1: current login vs. login + history (public data)
+    │   ├── article_two_empirical_patterns.ipynb # Article 2: empirical patterns (under revision)
+    │   └── benchmark_notebook.ipynb             # ML benchmark (requires the restricted file)
+    │
+    ├── src/
+    │   ├── extract_suspicious_logins.py  # extraction from the Admin SDK Reports API
+    │   ├── processed.py                  # cleaning, pseudonymization and feature pipeline
+    │   ├── functions.py                  # shared helpers
+    │   ├── validate_release.py           # public release validation
+    │   ├── validate_security_dataset.py  # public/restricted schema checks
+    │   ├── create_demo_sample.py         # builds the demo sample
+    │   └── benchmark_ml.py               # ML benchmark (requires the restricted file)
+    │
+    └── tests/
+        └── test_processed.py
 ```
 
+The restricted dataset, credentials and HMAC keys are kept in a separate, restricted storage area that is not part of this repository.
+
+---
+
+## Requirements
+
+- **Operating system:** Linux, macOS or Windows
+- **Python:** 3.10 or later
+- **GPU:** not required
+- **Memory:** 4 GB of free RAM or more
+- **Disk:** about 500 MB for the dataset, environment and derived results
+- **Network:** only to install dependencies and download the repository
+
+Main dependencies:
+
+| Package | Used for |
+|---|---|
+| pandas, numpy | Data handling |
+| matplotlib, seaborn | Figures |
+| jupyter | Notebooks |
+| scikit-learn, xgboost, shap | Models and explanations (Article 1, XGBoost + SHAP) |
+| scipy, statsmodels, pymannkendall | Statistical tests (Article 2) |
+| pytest | Tests |
+| google-api-python-client, google-auth, python-dotenv | Extraction only (not needed to use the public data) |
+
+Exact versions are listed in [`requirements.txt`](requirements.txt).
+
+---
+
+## Installation
+
+```bash
+# 1. Clone the repository
+git clone https://github.com/salomaopena/HEIAuthRisk.git
+cd HEIAuthRisk
+
+# 2. Create and activate a virtual environment
+python -m venv .venv
+source .venv/bin/activate          # Linux/macOS
+# .venv\Scripts\Activate.ps1       # Windows PowerShell
+
+# 3. Install dependencies
+pip install -r requirements.txt
+```
+
+No credentials or restricted files are needed to use the public dataset.
+
+---
+
+## Minimum test
+
+Run from the repository root:
+
+```bash
+python -c "
+import pandas as pd
+
+df = pd.read_csv('public/data/HEIAuthRisk_public_v1.csv', low_memory=False)
+
+assert len(df) == 73527, f'Unexpected number of events: {len(df)}'
+assert len(df.columns) == 42, f'Unexpected number of attributes: {len(df.columns)}'
+assert df['actor_pseudo_id'].nunique() == 12190
+assert df['event_id'].is_unique, 'event_id must be unique'
+assert df['provider_suspicious'].value_counts().to_dict() == {0: 66331, 1: 7196}
+assert 'history_available' not in df.columns
+
+print('Minimum test passed:', len(df), 'events,', len(df.columns), 'public attributes')
+"
+```
+
+Expected output:
+
 ```text
-HEIAuthRisk-restricted/                 (RESTRICTED / INTERNAL)
-├── .env
-├── .gitignore
-├── credentials.json
-│
-├── data/
-│   ├── raw/
-│   │   ├── institution_a/
-│   │   └── institution_b/
-│   └── processed/
-│       └── HEIAuthRisk_restricted_v1.csv
-│
-├── notebooks/
-│   └── article_one_statistics_release_gate.ipynb
-│
-├── src/
-│   ├── processed.py
-│   ├── extract_suspicious_logins.py
-│   └── functions.py
-│
-└── internal/
-    └── audit_and_provenance_artifacts/
+Minimum test passed: 73527 events, 42 public attributes
+```
+
+For a full check against the manifest (row count, schema and SHA-256), run:
+
+```bash
+python public/src/validate_release.py
 ```
 
 ---
 
-## Release Schema
+## Schemas
 
-### Public Schema
+### Public schema (42 attributes)
 
-The file:
+File: `public/data/HEIAuthRisk_public_v1.csv`
 
-```text
-data/suspicious_logins_public_v1.csv
-```
+The attributes are organized in six blocks:
 
-contains:
-
-- **73,527 events**;
-- **42 attributes**;
-- **12,190 pseudonymized actors**.
-
-The public attributes are organized into six blocks:
-
-1. identification and temporal;
+1. identification and time;
 2. activity and history;
 3. network/IP;
 4. geography;
 5. authentication;
 6. provider signal.
 
-The complete specification is available in:
+Public timestamps are generalized to the hour (`event_time_hour_utc`). Window and interval features (`hours_since_last_login`, `logins_24h`, etc.) were computed from the exact time and are published as derived values.
 
-[**Data Dictionary**](public/docs/DATA_DICTIONARY.md)
+See the [Data Dictionary](public/docs/DATA_DICTIONARY.md) and the [Schema](public/docs/SCHEMA.md).
 
-and:
+### Restricted schema (50 attributes)
 
-[**Schema**](public/docs/SCHEMA.md)
-
-### Restricted Schema
-
-The restricted schema contains the same 42 public attributes and adds:
+The restricted schema contains the 42 public attributes plus:
 
 ```text
 event_time
@@ -212,326 +231,145 @@ travel_distance_km
 travel_speed_kmh
 ```
 
-for a total of **50 attributes**.
+The restricted file is not distributed publicly (see [Data availability](#data-availability)).
 
-The restricted file is not included in the public distribution.
+### Demo sample
 
----
-
-## Sample
-
-suspicious_logins_demo_sample.csv is a small subset intended for inspection, tutorials, and quick software tests. Actors are sampled rather than individual rows so that the observed event sequence of each selected actor is preserved. The sample must not be treated as representative of the full dataset and should not be used to reproduce the descriptive statistics reported in the article.
+`public/data/HEIAuthRisk_public_demo_sample.csv` is a small subset for inspection, tutorials and quick software tests. Whole actors are sampled, not individual rows, so each selected actor's event sequence is preserved. The sample is **not** representative of the full dataset and must not be used to reproduce the statistics reported in the articles.
 
 ---
 
-## Installation
+## Reproducing the analyses
 
-```bash
-# 1. Clone the repository
-git clone https://github.com/salomaopena/HEIAuthRiskDataset.git
+| Notebook | Data needed | Outputs |
+|---|---|---|
+| [`article_one_results_analysis.ipynb`](public/notebooks/article_one_results_analysis.ipynb) | Public CSV | `public/data/article_one_results/` |
+| [`article1_xgboost_shap.ipynb`](public/notebooks/article1_xgboost_shap.ipynb) | Public CSV | `public/data/xgboost_shap_outputs/` |
+| [`article1_feature_enrichment.ipynb`](public/notebooks/article1_feature_enrichment.ipynb) | Public CSV | `public/data/feature_enrichment_outputs/` |
+| [`article_two_empirical_patterns.ipynb`](public/notebooks/article_two_empirical_patterns.ipynb) | Public CSV | Article 2 tables and figures (*under revision*) |
+| [`benchmark_notebook.ipynb`](public/notebooks/benchmark_notebook.ipynb) | Restricted CSV | Benchmark results |
 
-cd HEIAuthRisk-dataset
+The notebooks look for the public CSV at `public/data/HEIAuthRisk_public_v1.csv`. For `article_one_results_analysis.ipynb` you can set another location with the `HEIAuthRisk_PUBLIC_CSV` environment variable.
 
-# 2. Create a virtual environment
-python3 -m venv venv
+### Article 1: descriptive characterization
 
-# Linux/macOS
-source venv/bin/activate
+`article_one_results_analysis.ipynb` reproduces the following analyses.
 
-# Windows
-# venv\Scripts\activate
+1. **Dataset overview.** Number of events, actors, public time coverage and provider-flag counts (see [Key figures](#key-figures)).
+2. **Activity and observed history.** Events per actor, single-event and recurring actors, events with prior history, Gini coefficient, and the share of events of the most active 1% and 10% of actors. Prior history is defined as `prior_event_count > 0`.
+3. **Authentication.** Distributions of `login_type`, `login_challenge_method` and `provider_suspicious`, and the derived novelty, change and recent-diversity attributes.
+4. **Geography.** Distribution by country and continent, recent country diversity, and geographic change and novelty. Normalized country values are kept as they are.
+5. **Network.** `actor_network_id` supports, within one actor, first network occurrence, network change, distinct networks over 24 h, 7 days and 30 days, and the cumulative number of networks seen.
+6. **Missingness.** A missing-value report for the 42 public attributes. Some missing values are structural; for example, `hours_since_last_login` is empty on each actor's first observed event.
 
-# 3. Install dependencies
-pip install -r requirements.txt
-```
+### Article 1: XGBoost + SHAP
 
-After installation, the public dataset and the Article 1 notebook can be used without access to the restricted dataset.
+`article1_xgboost_shap.ipynb` trains a model to predict the provider flag and explains it with SHAP. Test-set results:
 
----
+| Model | ROC-AUC | PR-AUC |
+|---|---:|---:|
+| Decision Tree (max_depth = 6, min_samples_leaf = 50) | 0.7795 | 0.2741 |
+| XGBoost (max_depth = 6) | 0.9015 | 0.4045 |
 
-## Minimum Test
+The Decision Tree's `min_samples_leaf` is tuned on validation PR-AUC over {1, 2, 5, 10, 20, 50, 100, 200, 500} (`decision_tree_min_samples_leaf_tuning.csv`). XGBoost uses row subsampling with a fixed seed, and rows within the same hour are ordered by `event_id`. Its metrics therefore vary slightly with the row order (v1.0 gave ROC-AUC 0.8999 and PR-AUC 0.4007 on the same events).
 
-The test below checks whether the public dataset has the expected size and schema.
+A robustness check without the `month` attribute (set `HEIAUTHRISK_EXCLUDE_FEATURES=month` before running the notebook) gives ROC-AUC 0.8693 and PR-AUC 0.3651 for XGBoost; its outputs are in `public/data/xgboost_shap_outputs_no_month/`.
 
-```bash
-python3 -c "
-import pandas as pd
+### Article 1: feature enrichment
 
-df = pd.read_csv('data/suspicious_logins_public_v1.csv')
+`article1_feature_enrichment.ipynb` answers the question *what do we gain by turning raw login records into this dataset?* On the same temporal test set and with the same models, it compares the fields of the current login alone (**Login**: hour, day of week, month, weekend, IP version, country, continent, login type, challenge method) with the current login plus each block of account-history attributes (**Activity++**, **Network++**, **Geo++**, **Auth++**). The decision threshold is chosen on the validation set; XGBoost is run with five seeds (mean ± sd), and the Decision Tree's `min_samples_leaf` is tuned for each feature set.
 
-assert len(df) == 73526, f'Unexpected number of events: {len(df)}'
-assert len(df.columns) == 42, f'Unexpected number of attributes: {len(df.columns)}'
-assert df['event_id'].is_unique, 'event_id must be unique'
-assert set(df['provider_suspicious'].dropna().astype(int).unique()) == {0, 1}
-assert 'history_available' not in df.columns
+| Feature set (XGBoost) | ROC-AUC (%) | PR-AUC (%) | F1 (%) |
+|---|---:|---:|---:|
+| Login | 79.51 ± 0.32 | 29.37 ± 0.57 | 32.71 ± 1.01 |
+| Login + Network++ | 89.63 ± 0.28 | 41.53 ± 0.39 | 39.30 ± 0.95 |
+| Login + all history (full) | 89.85 ± 0.29 | 39.61 ± 0.59 | 40.21 ± 1.15 |
 
-print(
-    'Minimum test passed:',
-    len(df),
-    'events,',
-    len(df.columns),
-    'public attributes'
-)
-"
-```
-
-**Expected result:**...
-
-```text
-Minimum test passed: 73526 events, 42 public attributes
-```
+Full tables for both models, per-seed runs and LaTeX versions are in `public/data/feature_enrichment_outputs/`.
 
 ---
 
-## Reproducing the Analyses from Article 1
+## Validation, integrity and audit
 
-The public notebook:
+`dataset_manifest_v1.json` records the dataset and schema version, row and actor counts, coverage period, column names and order, the SHA-256 of each file, pseudonymization rules and processing counts.
 
-[**`article_one_results_analysis.ipynb`**](public/notebooks/article_one_results_analysis.ipynb)
-
-uses only:
+Public SHA-256 of `HEIAuthRisk_public_v1.csv` (v1.0.1):
 
 ```text
-data/suspicious_logins_public_v1.csv
+efe0ae97050bf6d55cea5354b55b21f16ad1ad24e4a08b3aa8e8bb9ecc468bd2
 ```
 
-and reproduces the descriptive analyses compatible with the public release.
+The full release gate runs on the restricted data and is not distributed. It checks, among other things:
 
-### Analysis #1 — Dataset Overview
-
-Reproduces:
-
-- number of events;
-- number of actors;
-- public temporal coverage;
-- number and proportion of events flagged by the provider.
-
-Reference values:
-
-```text
-Events:                 73,527
-Pseudonymized actors:   12,190
-provider_suspicious = 1: 7,196
-provider_suspicious = 0: 66,330
-```
-
-### Analysis #2 — Activity and Observed History
-
-Reproduces:
-
-- events per actor;
-- actors with a single event;
-- actors with recurring events;
-- events with prior history;
-- Gini coefficient;
-- share of the most active 1% and 10%.
-
-History availability is derived using:
-
-```python
-prior_event_count > 0
-```
-
-### Analysis #3 — Authentication Characteristics
-
-Reproduces distributions of:
-
-```text
-login_type
-login_challenge_method
-provider_suspicious
-```
-
-and enables the analysis of derived attributes such as novelty, change, and recent diversity of authentication methods.
-
-### Analysis #4 — Geographic Characteristics
-
-Reproduces:
-
-- distribution by country;
-- distribution by continent;
-- recent country diversity;
-- geographic changes and novelty.
-
-The public release preserves normalized country values. Rare categories are not replaced with `Other` in the CSV.
-
-### Analysis #5 — Network Characteristics
-
-The identifier:
-
-```text
-actor_network_id
-```
-
-enables analysis, within the same actor, of:
-
-- first network occurrence;
-- network change;
-- number of distinct networks within 24 hours, 7 days, and 30 days;
-- cumulative number of observed networks.
-
-This identifier is not comparable across actors.
-
-### Analysis #6 — Missingness
-
-The notebook generates a missing-value report for the 42 public attributes.
-
-Some missing values are structural. For example:
-
-```text
-hours_since_last_login = NA
-```
-
-for each actor's first observed event.
-
-The specific rules for each attribute are provided in the:
-
-[**Data Dictionary**](public/docs/DATA_DICTIONARY.md)
-
----
-
-## Internal Release Validation
-
-Full validation uses the restricted notebook:
-
-```text
-article1_statistics_release_gate.ipynb
-```
-
-This notebook **is not included in the public repository** because it depends on the restricted dataset.
-
-The release gate checks, among other aspects:
-
-- exact 42/50 schema;
-- SHA-256 hashes;
-- public/restricted alignment by `event_id`;
-- uniqueness;
-- domains;
+- the exact 42/50 schemas and SHA-256 hashes;
+- public/restricted alignment by `event_id`, uniqueness and value domains;
 - absence of prohibited attributes;
-- independent reconstruction of temporal features;
-- network features;
-- geographic features;
-- authentication features;
-- mobility;
-- missingness;
-- temporal invariants;
-- institutional statistics.
+- independent reconstruction of temporal, network, geographic, authentication and mobility features;
+- missingness, temporal invariants and per-institution statistics.
 
-The release should only be considered validated when the notebook finishes with:
-
-```text
-RELEASE VALIDATION: PASS
-```
-
-The exported validation report can be consulted at:
-
-[**Final Release Validation Report**](public/data/dataset_manifest_v1.json)
+A release is considered validated only when the gate ends with `RELEASE VALIDATION: PASS`. Results are summarized in the [Data Audit Report](public/docs/DATA_AUDIT_REPORT.md).
 
 ---
 
-## Reproducibility
+## Reproducibility levels
 
-The documentation distinguishes four levels of reproducibility:
+| Level | What is possible |
+|---|---|
+| **Public analytical reproducibility** | Run every analysis directly on the 42 public attributes. |
+| **Reconstruction of public attributes** | Recompute the temporal, network, geographic and authentication indicators that depend only on public columns. |
+| **Methodological replication** | Another institution with legitimate access to its own logs can reuse the extraction and processing code to build a structurally comparable dataset. |
+| **Full reconstruction** | Not public: rebuilding the exact 73,527 events requires the original institutional logs and the private pseudonymization keys. |
 
-### Public Analytical Reproducibility
-
-Execution of the analyses directly on the 42 available attributes.
-
-### Reconstruction of Public Attributes
-
-Some derived attributes can be reconstructed from the public columns themselves, including various temporal, network, geographic, and authentication indicators.
-
-### Methodological Replication
-
-Another institution with legitimate access to its own records can reuse the extraction and processing code to produce a structurally comparable resource.
-
-### Full Reconstruction
-
-The exact reconstruction of the 73,527 original events is not public because it depends on the original institutional logs and private pseudonymization keys.
-
-More details:
-
-[**Installation and Replication Guide**](public/docs/INSTALLATION_AND_REPLICATION.md)
+Details: [Installation and Replication Guide](public/docs/INSTALLATION_AND_REPLICATION.md).
 
 ---
 
-## Integrity and Audit
+## Versions
 
-The release is accompanied by a machine-readable manifest containing information such as:
+**v1.0.1** (this release) contains the same 73,527 events, attributes and values as v1.0; all counts and results of Article 1 are unchanged. Only the pseudonyms differ:
 
-- dataset version;
-- schema version;
-- number of events;
-- number of actors;
-- coverage period;
-- column names and order;
-- SHA-256 hashes;
-- pseudonymization rules;
-- validation information.
+- identifiers are regenerated with new secret institutional keys, so `event_id`, `actor_pseudo_id` and `actor_network_id` in v1.0.1 cannot be linked to those of v1.0;
+- each identifier type now uses its own HMAC namespace (see [Privacy and Pseudonymization](public/docs/PRIVACY_PSEUDONYMIZATION.md));
+- the CSV is written with LF line endings, so its SHA-256 matches the manifest on every platform.
 
-See:
+Because the release order breaks ties by `event_id`, the only same-actor, same-millisecond pair in the dataset swapped places; this changes per-row values of those two events but no aggregate.
 
-[**Dataset Manifest**](public/data/dataset_manifest_v1.json)
+v1.0 is superseded and should no longer be used.
 
-and:
+A future **v2** is being built with an expanded extractor that records more event types and attributes than v1 (failed logins, logouts, password changes, ASN, among others). Two input files used in v1 cannot be extracted again with the expanded attribute set, because the identity platform no longer provides logs for that period. They are therefore not part of v2. v2 will be published as a separate release with its own documentation, and its counts will not be directly comparable with v1.
 
-[**Data Audit Report**](public/docs/DATA_AUDIT_REPORT.md)
+See the [Changelog](CHANGELOG.md).
 
 ---
 
-## Data Availability
+## Data availability
 
-### Public Release
+**Repository:** <https://github.com/salomaopena/HEIAuthRisk>
 
-**Repository:**
+**DOI (Zenodo):** <https://doi.org/10.5281/zenodo.24125311>
 
-[*https://github.com/salomaopena/HEIAuthRiskDataset*](https://github.com/salomaopena/HEIAuthRiskDataset)
-
-**DOI / Zenodo:**
-
-[*https://doi.org/10.5281/zenodo.24125311*](https://doi.org/10.5281/zenodo.24125311)
-
-### Restricted Data
-
-The restricted schema is not made available as an open file.
-
-Justified requests may be considered following an assessment of the scientific purpose, privacy risks, and applicable institutional requirements. Where appropriate, access may be limited to the minimum subset of attributes necessary for the proposed research.
+**Restricted data:** the restricted schema is not released as an open file. Justified requests may be considered after an assessment of the scientific purpose, the privacy risks and the applicable institutional requirements. Where appropriate, access is limited to the minimum subset of attributes the research needs.
 
 ---
 
 ## Citation
 
-See:
-
-[**`CITATION.cff`**](CITATION.cff)
+Please cite the dataset using [`CITATION.cff`](CITATION.cff):
 
 ```text
 Pena, S. B. N.; Quincozes, S. E.; Miani, R. S.
 HEIAuthRisk: A Dataset of Successful Cloud Identity Authentication Events
-for Behavioral and Security Analysis.
-Dataset version 2.0.
-2026. <DOI/URL>.
+for Behavioral and Security Analysis. Version 1.0.1. 2026.
+https://doi.org/10.5281/zenodo.24125311
 ```
-
----
 
 ## License
 
-- **Dataset:** [LICENSE-DATASET.txt](LICENSE-DATASET.txt)
-- **Code:** [LICENSE-CODE.txt](LICENSE.txt)
-
----
+- **Dataset:** CC BY-NC 4.0, see [LICENSE-DATASET.txt](LICENSE-DATASET.txt)
+- **Code:** MIT, see [LICENSE.txt](LICENSE.txt)
 
 ## Contact
 
-**Corresponding author:**  
-Salomão Bento Nilo Pena
-
-**Institution / group:**  
-<INSERT_AFFILIATION>
-
-**Institutional email:**  
+**Corresponding author:** Salomão Bento Nilo Pena
+Instituto Superior de Ciências da Educação da Huíla (ISCED-Huíla); Universidade Federal de Uberlândia (UFU)
 salomao.pena@isced-huila.edu.ao
-
-**Project page:**  
-<INSERT_PROJECT_URL>

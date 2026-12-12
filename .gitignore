@@ -5,3 +5,10 @@ __pycache__/
 .venv/*
 /.venv/*
 /restricted/*
+build_heiauthrisk_v2.*
+DATA_DICTIONARY_v2.*
+ERENO_A_Framework.*
+extract_login_events.*
+HEI_AuthRisk.*
+INTERNAL_NOTES_v2.*
+main.tex

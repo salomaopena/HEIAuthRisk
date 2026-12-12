@@ -20,19 +20,9 @@ from pathlib import Path
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-DEFAULT_INPUT = (
-    BASE_DIR
-    / "data"
-    / "processed"
-    / "suspicious_logins_restricted_v2.csv"
-)
+DEFAULT_INPUT = BASE_DIR / "data" / "HEIAuthRisk_public_v1.csv"
 
-DEFAULT_OUTPUT = (
-    BASE_DIR
-    / "data"
-    / "processed"
-    / "suspicious_logins_restricted_demo_sample.csv"
-)
+DEFAULT_OUTPUT = BASE_DIR / "data" / "HEIAuthRisk_public_demo_sample.csv"
 
 
 def parse_args() -> argparse.Namespace:
@@ -206,7 +196,7 @@ def main() -> None:
     )
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    sample.to_csv(args.output, index=False)
+    sample.to_csv(args.output, index=False, lineterminator="\n")
 
     flagged = int(sample["provider_suspicious"].sum())
     actors = int(sample["actor_pseudo_id"].nunique())

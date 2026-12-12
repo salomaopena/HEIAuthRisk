@@ -15,7 +15,7 @@ Scientific file format: UTF-8 CSV, `,` separator, header on the first line.
 | 7 | `is_weekend` | int {0,1} | no |
 | 8 | `prior_event_count` | int ≥0 | no |
 | 9 | `hours_since_last_login` | float ≥0 | yes |
-| 10 | `hours_since_first_observed_login` | float ≥0 | no |
+| 10 | `hours_since_first_login` | float ≥0 | no |
 | 11 | `logins_24h` | int ≥1 | no |
 | 12 | `logins_7d` | int ≥1 | no |
 | 13 | `logins_30d` | int ≥1 | no |

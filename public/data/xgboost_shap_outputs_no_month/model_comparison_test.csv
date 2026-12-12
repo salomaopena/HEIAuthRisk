@@ -1,0 +1,3 @@
+Model,ROC-AUC,PR-AUC,PR-AUC Lift,Val Threshold,Prec (C1),Rec (C1),F1 (C1),Prec (C0),Rec (C0),F1 (C0),Accuracy
+Decision Tree (max_depth=6),0.78,0.2833,3.97,0.7643,0.3546,0.4365,0.3914,0.9559,0.9389,0.9473,0.903
+XGBoost (max_depth=6),0.8693,0.3651,5.11,0.2903,0.2949,0.5025,0.3717,0.9595,0.9076,0.9328,0.8786
