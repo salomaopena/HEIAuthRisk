@@ -3,6 +3,7 @@
   "@type": "SoftwareSourceCode",
   "name": "HEIAuthRisk Validation and Characterization Code",
   "description": "Validation and descriptive-characterization code for the HEIAuthRisk public dataset release.",
+  "identifier": "https://doi.org/10.5281/zenodo.24125311",
   "codeRepository": "https://github.com/salomaopena/HEIAuthRisk",
   "issueTracker": "https://github.com/salomaopena/HEIAuthRisk/issues",
   "license": "https://opensource.org/licenses/MIT",
