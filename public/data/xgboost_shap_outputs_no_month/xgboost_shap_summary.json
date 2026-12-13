@@ -12,87 +12,87 @@
   "pr_auc_test": 0.5725511977704352,
   "shap_scope": "test",
   "shap_backend": "xgboost_pred_contribs_sparse",
-  "shap_additivity_max_error": 2.09808349609375e-05,
+  "shap_additivity_max_error": 1.811981201171875e-05,
   "shap_approximate": false,
   "shap_max_rows": null,
   "shap_explained_events": 11033,
   "top_source_variables": [
     {
       "source_variable": "login_type",
-      "mean_abs_shap": 1.4957781194510402,
-      "relative_percent": 18.564437190990763
-    },
-    {
-      "source_variable": "travel_distance_band",
-      "mean_abs_shap": 0.842863566770579,
-      "relative_percent": 10.460968470129457
+      "mean_abs_shap": 1.4923160645161628,
+      "relative_percent": 18.78032041346545
     },
     {
       "source_variable": "networks_seen_to_date",
-      "mean_abs_shap": 0.839187090090072,
-      "relative_percent": 10.415338894772074
+      "mean_abs_shap": 0.8404661105995979,
+      "relative_percent": 10.5769972119392
+    },
+    {
+      "source_variable": "travel_distance_band",
+      "mean_abs_shap": 0.8361878227806943,
+      "relative_percent": 10.523156327980022
     },
     {
       "source_variable": "ip_country",
-      "mean_abs_shap": 0.57697833755153,
-      "relative_percent": 7.161007350454325
+      "mean_abs_shap": 0.5634443258431785,
+      "relative_percent": 7.090766645278122
     },
     {
       "source_variable": "login_challenge_method",
-      "mean_abs_shap": 0.5068838997524825,
-      "relative_percent": 6.291049586641201
+      "mean_abs_shap": 0.49875430526653447,
+      "relative_percent": 6.276663424874246
     },
     {
       "source_variable": "event_hour",
-      "mean_abs_shap": 0.45147236365334964,
-      "relative_percent": 5.6033246037766276
+      "mean_abs_shap": 0.4430754612362446,
+      "relative_percent": 5.575962979436612
     },
     {
       "source_variable": "distinct_login_types_30d",
-      "mean_abs_shap": 0.42461435242030077,
-      "relative_percent": 5.269983812032829
+      "mean_abs_shap": 0.41438608571083746,
+      "relative_percent": 5.2149163636152736
     },
     {
       "source_variable": "prior_event_count",
-      "mean_abs_shap": 0.40651038007736356,
-      "relative_percent": 5.045291357251341
+      "mean_abs_shap": 0.4007440609827315,
+      "relative_percent": 5.04323584527594
     },
     {
       "source_variable": "distinct_networks_30d",
-      "mean_abs_shap": 0.31773811743859254,
-      "relative_percent": 3.9435189268159845
+      "mean_abs_shap": 0.31409442037229424,
+      "relative_percent": 3.9527778296656586
     },
     {
       "source_variable": "is_new_challenge",
-      "mean_abs_shap": 0.269721298101811,
-      "relative_percent": 3.3475714295922767
+      "mean_abs_shap": 0.27114934258944295,
+      "relative_percent": 3.4123277600588335
     }
   ],
   "group_importance": [
     {
       "group": "Authentication",
-      "mean_abs_shap": 3.002558161323285,
-      "relative_percent": 37.26542170481812
+      "mean_abs_shap": 2.9765639294955184,
+      "relative_percent": 37.459105116055774
     },
     {
       "group": "Geography",
-      "mean_abs_shap": 1.7255584550211625,
-      "relative_percent": 21.416292390598752
+      "mean_abs_shap": 1.7003625397557918,
+      "relative_percent": 21.398518768891662
     },
     {
       "group": "Network",
-      "mean_abs_shap": 1.586888223190717,
-      "relative_percent": 19.695225090843604
+      "mean_abs_shap": 1.5783045085169294,
+      "relative_percent": 19.862457481200696
     },
     {
       "group": "Activity/history",
-      "mean_abs_shap": 1.1322411460725512,
-      "relative_percent": 14.05249840733967
+      "mean_abs_shap": 1.0955799451449364,
+      "relative_percent": 13.787523231588155
     },
     {
       "group": "Temporal",
-      "mean_abs_shap": 0.609977102075949,
-      "relative_percent": 7.570562406399853
+      "mean_abs_shap": 0.5953584270313317,
+      "relative_percent": 7.4923954022637265
     }
   ],
   "local_highest_score_event": {
