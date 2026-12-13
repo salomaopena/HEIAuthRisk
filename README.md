@@ -6,7 +6,7 @@
 
 **HEIAuthRisk** is a pseudonymized dataset of successful authentications in cloud identity environments, built from real records of two higher-education institutions.
 
-Release **v1.0.2** contains **73,527 successful authentication events** from **12,190 pseudonymized actors**, observed between **19 December 2025 and 12 August 2026**. Each event combines temporal, historical, network, geographic and authentication attributes with `provider_suspicious`, the operational flag set by the identity provider.
+Release **v1.0.3** contains **73,527 successful authentication events** from **12,190 pseudonymized actors**, observed between **19 December 2025 and 12 August 2026**. Each event combines temporal, historical, network, geographic and authentication attributes with `provider_suspicious`, the operational flag set by the identity provider.
 
 > **Important:** `provider_suspicious = 1` only means that the identity provider flagged the event. It is **not** ground truth of an attack, a compromise or confirmed malicious activity.
 
@@ -335,7 +335,9 @@ Details: [Installation and Replication Guide](public/docs/INSTALLATION_AND_REPLI
 
 ## Versions
 
-**v1.0.2** (this release) keeps the events, actors and pseudonyms of v1.0.1 and adds `travel_distance_band` and `min_travel_speed_band`. All public temporal features (`hours_since_last_login`, `hours_since_first_login`, `logins_24h/7d/30d`, `login_rate_30d`) are now computed from the published hour, because values derived from exact timestamps allowed the true time behind the hourly value to be narrowed down. Model results changed (see the [Changelog](CHANGELOG.md)).
+**v1.0.3** (this release) has the same dataset files as v1.0.2. It changes the SHAP analysis, which now explains the same trees that produce the scores, and the drawing of the article figures.
+
+**v1.0.2** keeps the events, actors and pseudonyms of v1.0.1 and adds `travel_distance_band` and `min_travel_speed_band`. All public temporal features (`hours_since_last_login`, `hours_since_first_login`, `logins_24h/7d/30d`, `login_rate_30d`) are now computed from the published hour, because values derived from exact timestamps allowed the true time behind the hourly value to be narrowed down. Model results changed (see the [Changelog](CHANGELOG.md)).
 
 **v1.0.1** contains the same 73,527 events, attributes and values as v1.0; all counts and results of Article 1 are unchanged. Only the pseudonyms differ:
 
@@ -370,7 +372,7 @@ Please cite the dataset using [`CITATION.cff`](CITATION.cff):
 ```text
 Pena, S. B. N.; Quincozes, S. E.; Miani, R. S.
 HEIAuthRisk: A Dataset of Successful Cloud Identity Authentication Events
-for Behavioral and Security Analysis. Version 1.0.2. 2026.
+for Behavioral and Security Analysis. Version 1.0.3. 2026.
 https://doi.org/10.5281/zenodo.24125311
 ```
 

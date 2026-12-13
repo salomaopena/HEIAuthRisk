@@ -3,7 +3,9 @@
 All notable changes to HEIAuthRisk are documented in this file.
 The project follows [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 1.0.3 — 2026-12
+
+Dataset files are identical to 1.0.2 (`dataset_version` stays 1.0.2).
 
 - `article1_xgboost_shap.ipynb`: SHAP now explains the trees up to the early-stopping iteration, the same ones that produce the scores. Performance metrics are unchanged; SHAP values change slightly.
 - Article figures are drawn at their printed size by the notebooks.
